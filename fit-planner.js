@@ -137,7 +137,7 @@ function summarizeFit(data,fileName){
   const hrTime=sessions.reduce((a,x)=>a+(finite(x.avg_heart_rate)&&finite(x.total_timer_time)?x.total_timer_time:0),0);
   const recordHrs=records.map(x=>x.heart_rate).filter(finite);
   const avgHr=hrTime>0?avgHrWeighted/hrTime:recordHrs.length?recordHrs.reduce((a,b)=>a+b,0)/recordHrs.length:firstFinite(session.avg_heart_rate);
-  const maxHr=firstFinite(...sessions.map(x=>x.max_heart_rate).filter(finite),...(recordHrs.length?[Math.max(...recordHrs)]:[]));
+  const maxHr=firstFinite(...sessions.map(x=>x.max_heart_rate).filter(finite),...(recordHrs.length?[recordHrs.reduce((a,b)=>Math.max(a,b),0)]:[]));
   const ascent=sessions.reduce((a,x)=>a+(finite(x.total_ascent)?x.total_ascent:0),0);
   const descent=sessions.reduce((a,x)=>a+(finite(x.total_descent)?x.total_descent:0),0);
   const distanceKm=finite(distanceM)?distanceM/1000:null;
