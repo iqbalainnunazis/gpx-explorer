@@ -73,8 +73,23 @@
  <p class="tiny">Klasifikasi dihitung dari perubahan elevasi pada jendela jarak yang dipilih. Ini estimasi analisis rute, bukan penilaian resmi COROS. Akurasi bergantung pada kualitas data elevasi GPX.</p>
 </section>
 
+<section class="panel fit-panel" id="fitPerformance">
+ <div class="section-head"><div><h2>Personal performance · FIT</h2><p>Upload file latihan .FIT untuk membangun profil performa trail pribadi.</p></div><span class="pill">Local analysis</span></div>
+ <div class="fit-upload-row">
+  <label class="btn primary" for="fitFiles">＋ Upload FIT files</label>
+  <input id="fitFiles" type="file" accept=".fit,application/octet-stream" multiple hidden>
+  <button id="clearFitProfile" class="btn ghost" type="button">Reset profile</button>
+  <span id="fitFileCount" class="tiny">Belum ada aktivitas dianalisis.</span>
+ </div>
+ <div id="fitStatus" class="fit-status" role="status">Pilih satu atau beberapa file FIT. File diproses di browser dan tidak disimpan.</div>
+ <div id="fitDashboard" class="fit-dashboard"></div>
+ <div class="fit-subhead">Aktivitas yang sudah dianalisis</div>
+ <div id="fitActivities" class="fit-activities">Belum ada data latihan. Upload file FIT untuk memulai.</div>
+ <p class="tiny">Yang disimpan hanya ringkasan aktivitas dan statistik agregat di browser ini. File FIT asli, titik GPS mentah, dan sampel sensor tidak disimpan. Akurasi analisis tanjakan bergantung pada kualitas rekaman elevasi, jarak, dan timestamp di file.</p>
+</section>
+
 <section class="panel">
- <div class="section-head"><div><h2>6 · Climb analysis</h2><p>Bandingkan gain mentah dan gain yang sudah dihaluskan.</p></div></div>
+ <div class="section-head"><div><h2>7 · Climb analysis</h2><p>Bandingkan gain mentah dan gain yang sudah dihaluskan.</p></div></div>
  <div class="settings"><label>Smoothing <select id="smooth"><option value="0">Raw</option><option value="3">3 m</option><option value="5" selected>5 m</option><option value="10">10 m</option><option value="15">15 m</option></select></label><label>Segmen <select id="segSize"><option value="1">1 km</option><option value="5" selected>5 km</option><option value="10">10 km</option></select></label></div>
  <div class="readouts four"><div><small>GAIN SMOOTHED</small><b id="sgain">—</b></div><div><small>LOSS SMOOTHED</small><b id="sloss">—</b></div><div><small>AVG GRADE*</small><b id="avggrade">—</b></div><div><small>TRACK POINTS</small><b id="points">—</b></div></div>
  <div id="segments" class="segments"></div><p class="tiny">*Moving-average smoothing sederhana, bukan koreksi altimeter resmi COROS/Garmin/Strava.</p>
@@ -90,4 +105,5 @@
 <script src="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"></script>
 <script src="./app.js"></script>
+<script src="./fit-planner.js"></script>
 </body></html>
