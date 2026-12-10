@@ -35,6 +35,9 @@ function addVectorBase(item){if(!map||!map.isStyleLoaded())return false;try{
   map.addLayer({id:'base-water-line',type:'line',source:'base','source-layer':'water',filter:line,paint:{'line-color':'#78b7d7','line-width':1.5}});
   map.addLayer({id:'base-roads',type:'line',source:'base','source-layer':'roads',filter:line,paint:{'line-color':['match',['get','kind'],'highway','#fff5d8','major_road','#f5d8a5','path','#a77c55','minor_road','#fffdf1','#f6e8c8'],'line-width':['interpolate',['linear'],['zoom'],5,.3,12,1.4,15,3]}});
   map.addLayer({id:'base-path',type:'line',source:'base','source-layer':'roads',filter:['all',line,['in',['get','kind_detail'],['literal',['path','track','footway','bridleway','steps']]]],paint:{'line-color':'#a36c4d','line-width':['interpolate',['linear'],['zoom'],10,.7,16,2.5],'line-dasharray':[2,1]}});
+  if(map.getLayer('track-casing'))map.moveLayer('track-casing');
+  if(map.getLayer('track-line'))map.moveLayer('track-line');
+  if(map.getLayer('cursor-dot'))map.moveLayer('cursor-dot');
   $('mapStatus').textContent='Basemap offline aktif · © OpenStreetMap contributors';
   return true;
 }catch(e){$('mapStatus').textContent='Gagal menampilkan basemap: '+e.message;console.error(e);return false}}
