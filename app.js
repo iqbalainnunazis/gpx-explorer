@@ -1,5 +1,5 @@
 /* GPX Explorer West Java PWA */
-const $=id=>document.getElementById(id);let route=[],total=0,selected=0,map=null,protocol=null,baseArchive=null,demArchive=null,routeSourceReady=false;let routes=[],activeRouteId=null,routeSerial=0,routeTerrain=null,fontScale=1;const ROUTE_COLORS=['#55c98b','#68aef2','#d78be8','#f0b35a','#e77f8f','#75c8cc'];const SLOPE_COLORS={uphill:'#f16e4b',flat:'#42c98a',downhill:'#4da7f0',unknown:'#a5b0a8'};
+const $=id=>document.getElementById(id);let route=[],total=0,selected=0,map=null,protocol=null,baseArchive=null,demArchive=null,routeSourceReady=false;let routes=[],activeRouteId=null,routeSerial=0,routeTerrain=null,fontScale=1,waypointMarkers=[];const ROUTE_COLORS=['#55c98b','#68aef2','#d78be8','#f0b35a','#e77f8f','#75c8cc'];const SLOPE_COLORS={uphill:'#f16e4b',flat:'#42c98a',downhill:'#4da7f0',unknown:'#a5b0a8'};
 const DB='gpx-explorer-db',STORE='maps';
 function openDB(){return new Promise((res,rej)=>{const q=indexedDB.open(DB,1);q.onupgradeneeded=()=>q.result.createObjectStore(STORE);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 async function dbPut(k,v){const d=await openDB();return new Promise((res,rej)=>{let t=d.transaction(STORE,'readwrite');t.objectStore(STORE).put(v,k);t.oncomplete=()=>{d.close();res()};t.onerror=()=>rej(t.error)})}
@@ -17,7 +17,7 @@ function initMap(){if(!window.maplibregl||!window.pmtiles){$('mapStatus').textCo
 protocol=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',protocol.tile);
 map=new maplibregl.Map({container:'map',style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#dce6d9'}}]},center:[107.5,-6.8],zoom:7,attributionControl:false});
 map.addControl(new maplibregl.NavigationControl(),'top-right');map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'© OpenStreetMap contributors'}),'bottom-right');
-map.on('load',()=>{if(demArchive)addTerrain(demArchive);if(baseArchive)addVectorBase(baseArchive);drawAllRoutes();if(route.length)select(selected,false)});
+map.on('load',()=>{if(demArchive)addTerrain(demArchive);if(baseArchive)addVectorBase(baseArchive);drawAllRoutes();if(route.length)select(selected,false);renderWaypoints()});
 }
 function addVectorBase(item){if(!map||!map.isStyleLoaded())return false;try{
   const removeIds=['base-path','base-roads','base-water-line','base-water','base-landuse','base-landcover','base-earth'];
@@ -148,7 +148,7 @@ function renderRouteList(){
   routes.forEach(item=>{
     const row=document.createElement('div');row.className='route-item'+(item.id===activeRouteId?' active':'');
     const toggle=document.createElement('input');toggle.type='checkbox';toggle.checked=item.visible;toggle.title='Tampilkan rute di peta';
-    toggle.onchange=()=>{item.visible=toggle.checked;renderRouteLayer(item);renderRouteList()};
+    toggle.onchange=()=>{item.visible=toggle.checked;renderRouteLayer(item);renderRouteList();if(item.id===activeRouteId)renderWaypoints()};
     const swatch=document.createElement('span');swatch.className='route-swatch';swatch.style.background=item.color;
     const name=document.createElement('button');name.type='button';name.className='route-select';name.textContent=item.name;name.title='Pilih rute untuk grafik dan statistik';
     name.onclick=()=>setActiveRoute(item.id);
@@ -172,7 +172,7 @@ function setActiveRoute(id){
   $('slider').disabled=false;$('slider').max=route.length-1;
   ['prev','next','reset'].forEach(x=>$(x).disabled=false);
   $('slider').value=0;
-  renderRouteList();drawAllRoutes();updateStats();renderTerrainAnalysis();select(0,false);
+  renderRouteList();drawAllRoutes();updateStats();renderTerrainAnalysis();renderWaypoints();select(0,false);
   if(item.visible&&map)fitVisibleRoutes();
   status('Rute aktif: '+item.name+' · '+route.length.toLocaleString()+' titik GPS.');
 }
@@ -186,12 +186,79 @@ function loadFontScale(){
   let value=1;try{value=Number(localStorage.getItem('gpx-font-scale'))||1}catch(e){}
   updateFontScale(value);
 }
+function waypointStorageKey(item){
+  const a=item.points[0],b=item.points[item.points.length-1];
+  return 'gpx-waypoints-v1:'+encodeURIComponent(item.name)+'|'+item.points.length+'|'+item.distance.toFixed(3)+'|'+a.lat.toFixed(4)+','+a.lon.toFixed(4)+'|'+b.lat.toFixed(4)+','+b.lon.toFixed(4);
+}
+function loadWaypoints(item){
+  try{const raw=localStorage.getItem(item.waypointKey);item.waypoints=raw?JSON.parse(raw):[];if(!Array.isArray(item.waypoints))item.waypoints=[]}
+  catch(e){item.waypoints=[]}
+}
+function saveWaypoints(item){
+  try{localStorage.setItem(item.waypointKey,JSON.stringify(item.waypoints))}
+  catch(e){status('Titik tersimpan sementara saja. Penyimpanan browser penuh atau dibatasi.')}
+}
+function waypointTypeInfo(type){
+  return ({
+    ws:{label:'Water Station',short:'WS',color:'#279cdb'},
+    cp:{label:'Checkpoint',short:'CP',color:'#a78bfa'},
+    posko:{label:'Posko',short:'P',color:'#f59e0b'},
+    toilet:{label:'Toilet',short:'WC',color:'#5cc5a1'},
+    start:{label:'Start',short:'S',color:'#42c98a'},
+    finish:{label:'Finish',short:'F',color:'#f16e4b'},
+    custom:{label:'Titik khusus',short:'★',color:'#f4ad51'}
+  })[type]||{label:'Titik khusus',short:'★',color:'#f4ad51'};
+}
+function clearWaypointMarkers(){waypointMarkers.forEach(m=>m.remove());waypointMarkers=[]}
+function renderWaypoints(){
+  const el=$('waypointList');if(!el)return;
+  clearWaypointMarkers();el.innerHTML='';
+  const item=activeItem();
+  if(!item){el.textContent='Pilih rute GPX terlebih dahulu.';return}
+  if(!item.waypoints)item.waypoints=[];
+  if(!item.waypoints.length){el.textContent='Belum ada titik untuk rute ini. Tambahkan WS, CP, posko, dan titik lainnya.'}
+  item.waypoints.forEach((wp,index)=>{
+    const info=waypointTypeInfo(wp.type),row=document.createElement('div');row.className='waypoint-item';
+    const pin=document.createElement('span');pin.className='waypoint-pin';pin.textContent=info.short;pin.style.background=info.color;
+    const details=document.createElement('button');details.type='button';details.className='waypoint-detail';
+    const title=document.createElement('b');title.textContent=wp.name;
+    const sub=document.createElement('small');sub.textContent=info.label+' · KM '+wp.km.toFixed(2);
+    details.append(title,sub);
+    details.onclick=()=>{select(wp.index,false);if(map)map.easeTo({center:[wp.lon,wp.lat],zoom:Math.max(map.getZoom(),12),duration:250})};
+    const remove=document.createElement('button');remove.type='button';remove.className='waypoint-remove';remove.textContent='×';remove.title='Hapus titik';remove.onclick=()=>{item.waypoints.splice(index,1);saveWaypoints(item);renderWaypoints()};
+    row.append(pin,details,remove);el.append(row);
+    if(map&&item.visible){
+      const marker=document.createElement('div');marker.className='map-waypoint';marker.textContent=info.short;marker.style.background=info.color;marker.title=wp.name+' · KM '+wp.km.toFixed(2);
+      const popup=new maplibregl.Popup({offset:18,closeButton:false}).setText(wp.name+' · '+info.label+' · KM '+wp.km.toFixed(2));
+      const m=new maplibregl.Marker({element:marker,anchor:'bottom'}).setLngLat([wp.lon,wp.lat]).setPopup(popup).addTo(map);
+      waypointMarkers.push(m);
+    }
+  });
+}
+function addWaypoint(){
+  const item=activeItem();if(!item){status('Upload dan pilih rute GPX dulu.');return}
+  const type=$('waypointType').value,rawKm=Number($('waypointKm').value);
+  if(!Number.isFinite(rawKm)||rawKm<0||rawKm>item.distance){status('KM harus berada di antara 0 dan '+item.distance.toFixed(2)+' km.');return}
+  let idx=item.points.findIndex(p=>p.km>=rawKm);if(idx<0)idx=item.points.length-1;
+  if(idx>0&&Math.abs(item.points[idx-1].km-rawKm)<Math.abs(item.points[idx].km-rawKm))idx--;
+  const p=item.points[idx],info=waypointTypeInfo(type);
+  const count=item.waypoints.filter(w=>w.type===type).length+1;
+  const entered=$('waypointName').value.trim();
+  const autoName=type==='start'?'Start':type==='finish'?'Finish':info.short+(type==='custom'?' '+count:' '+count);
+  const wp={id:'wp-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),type,name:entered||autoName,index:idx,km:p.km,lat:p.lat,lon:p.lon};
+  item.waypoints.push(wp);item.waypoints.sort((a,b)=>a.km-b.km);saveWaypoints(item);
+  $('waypointName').value='';$('waypointKm').value=p.km.toFixed(2);
+  renderWaypoints();select(idx,false);
+  if(map)map.easeTo({center:[p.lon,p.lat],zoom:Math.max(map.getZoom(),12),duration:250});
+  status(wp.name+' ditambahkan pada KM '+p.km.toFixed(2)+'.');
+}
+function useSliderKm(){if(!route.length){status('Pilih rute GPX dulu.');return}$('waypointKm').value=route[selected].km.toFixed(2)}
 function refreshTerrainAnalysis(){
   routes.forEach(item=>{item.terrain=buildTerrain(item.points)});
   const active=activeItem();if(active)routeTerrain=active.terrain;
   drawAllRoutes();drawProfile();renderTerrainAnalysis();
 }
-function select(i,pan=true){
+function select(i,pan=false){
   if(!route.length)return;
   selected=Math.max(0,Math.min(route.length-1,i));const p=route[selected];
   $('slider').value=selected;$('rkm').textContent=p.km.toFixed(2)+' km';$('cursorKm').textContent=p.km.toFixed(2)+' km';
@@ -289,7 +356,8 @@ $('gpxFile').onchange=async e=>{
   for(const file of files){
     try{
       const points=parseGPX(await file.text()),id='r'+(++routeSerial),distance=points[points.length-1].km;
-      const item={id,name:file.name,points,distance,color:ROUTE_COLORS[(routeSerial-1)%ROUTE_COLORS.length],visible:true,terrain:null};
+      const item={id,name:file.name,points,distance,color:ROUTE_COLORS[(routeSerial-1)%ROUTE_COLORS.length],visible:true,terrain:null,waypoints:[]};
+      item.waypointKey=waypointStorageKey(item);loadWaypoints(item);
       item.terrain=buildTerrain(points);routes.push(item);added++;
       if(!activeRouteId)activeRouteId=id;
     }catch(err){errors.push(file.name+': '+err.message)}
@@ -311,6 +379,9 @@ $('prev').onclick=()=>{if(route.length)select(route.findIndex(p=>p.km>=Math.max(
 $('next').onclick=()=>{if(route.length){let i=route.findIndex(p=>p.km>=route[selected].km+1);select(i<0?route.length-1:i)}};
 $('reset').onclick=()=>select(0);
 $('fitRoute').onclick=fitVisibleRoutes;
+$('centerCursor').onclick=()=>{if(route.length&&map){const p=route[selected];map.easeTo({center:[p.lon,p.lat],zoom:Math.max(map.getZoom(),12),duration:250})}};
+$('addWaypoint').onclick=addWaypoint;
+$('useSliderKm').onclick=useSliderKm;
 $('removeBase').onclick=async()=>{await dbDel('basemap');baseArchive=null;$('baseName').textContent='Basemap: belum ada';$('baseSize').textContent='—';$('exportBase').disabled=true;location.reload()};
 $('removeDem').onclick=async()=>{await dbDel('dem');demArchive=null;$('demName').textContent='Terrain DEM: belum ada';$('demSize').textContent='—';$('exportDem').disabled=true;location.reload()};
 $('exportBase').onclick=()=>exportMap('basemap');$('exportDem').onclick=()=>exportMap('dem');
