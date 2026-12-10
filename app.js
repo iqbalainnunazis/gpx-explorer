@@ -17,7 +17,7 @@ function initMap(){if(!window.maplibregl||!window.pmtiles){$('mapStatus').textCo
 protocol=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',protocol.tile);
 map=new maplibregl.Map({container:'map',style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#dce6d9'}}]},center:[107.5,-6.8],zoom:7,attributionControl:false});
 map.addControl(new maplibregl.NavigationControl(),'top-right');map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'© OpenStreetMap contributors'}),'bottom-right');
-map.on('load',()=>{if(route.length)addRouteLayer();if(baseArchive)addVectorBase(baseArchive);if(demArchive)addTerrain(demArchive)});
+map.on('load',()=>{if(demArchive)addTerrain(demArchive);if(baseArchive)addVectorBase(baseArchive);if(route.length)addRouteLayer()});
 }
 function addVectorBase(item){if(!map||!map.isStyleLoaded())return false;try{
   const removeIds=['base-path','base-roads','base-water-line','base-water','base-landuse','base-landcover','base-earth'];
@@ -38,7 +38,7 @@ function addVectorBase(item){if(!map||!map.isStyleLoaded())return false;try{
   if(map.getLayer('track-casing'))map.moveLayer('track-casing');
   if(map.getLayer('track-line'))map.moveLayer('track-line');
   if(map.getLayer('cursor-dot'))map.moveLayer('cursor-dot');
-  $('mapStatus').textContent='Basemap offline aktif · © OpenStreetMap contributors';
+  $('mapStatus').textContent=(map.getSource('dem')?'Basemap + terrain hillshade aktif':'Basemap offline aktif')+' · © OpenStreetMap contributors';
   return true;
 }catch(e){$('mapStatus').textContent='Gagal menampilkan basemap: '+e.message;console.error(e);return false}}
 function addTerrain(archive){
@@ -71,4 +71,4 @@ function exportMap(kind){dbGet(kind).then(o=>{if(!o)return;let a=document.create
 $('gpxFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{route=parseGPX(await f.text());total=route.at(-1).km;$('routeName').textContent=f.name;$('slider').disabled=false;$('slider').max=route.length-1;['prev','next','reset'].forEach(id=>$(id).disabled=false);status(`${route.length.toLocaleString()} titik GPS berhasil dibaca.`);updateStats();if(map&&map.isStyleLoaded())addRouteLayer();select(0)}catch(err){status('Gagal membaca GPX: '+err.message)}};
 $('baseFile').onchange=e=>importMap('basemap',e.target.files[0]);$('demFile').onchange=e=>importMap('dem',e.target.files[0]);$('smooth').onchange=updateStats;$('segSize').onchange=renderSegments;$('slider').oninput=e=>select(+e.target.value);$('prev').onclick=()=>select(route.findIndex(p=>p.km>=Math.max(0,route[selected].km-1)));$('next').onclick=()=>{let i=route.findIndex(p=>p.km>=route[selected].km+1);select(i<0?route.length-1:i)};$('reset').onclick=()=>select(0);$('fitRoute').onclick=()=>{if(route.length&&map){let c=route.map(p=>[p.lon,p.lat]),b=c.reduce((z,q)=>z.extend(q),new maplibregl.LngLatBounds(c[0],c[0]));map.fitBounds(b,{padding:35})}};$('removeBase').onclick=async()=>{await dbDel('basemap');baseArchive=null;$('baseName').textContent='Basemap: belum ada';$('baseSize').textContent='—';$('exportBase').disabled=true;location.reload()};$('removeDem').onclick=async()=>{await dbDel('dem');demArchive=null;$('demName').textContent='Terrain DEM: belum ada';$('demSize').textContent='—';$('exportDem').disabled=true;location.reload()};$('exportBase').onclick=()=>exportMap('basemap');$('exportDem').onclick=()=>exportMap('dem');
 window.addEventListener('resize',drawProfile);
-(async()=>{try{await restoreMap('basemap');await restoreMap('dem')}catch(e){console.warn('Map restore failed',e)}initMap();if(navigator.storage?.persist){let p=await navigator.storage.persist();$('storageState').textContent=p?'Persistent storage granted':'Browser-managed storage'} })();
+(async()=>{try{await restoreMap('basemap')}catch(e){console.error('Basemap restore failed',e);$('mapStatus').textContent='Basemap gagal dipulihkan: '+e.message}try{await restoreMap('dem')}catch(e){console.error('DEM restore failed',e);$('mapStatus').textContent='DEM gagal dipulihkan: '+e.message}initMap();if(navigator.storage?.persist){let p=await navigator.storage.persist();$('storageState').textContent=p?'Persistent storage granted':'Browser-managed storage'} })();
