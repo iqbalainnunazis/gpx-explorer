@@ -1,12 +1,12 @@
 {
-  "name": "GPX Explorer West Java Offline",
+  "name": "GPX Explorer Offline Maps",
   "short_name": "GPX Explorer",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#101713",
   "theme_color": "#142019",
-  "description": "Universal GPX viewer with offline topographic maps",
+  "description": "Universal GPX viewer with regional offline topographic maps and terrain analysis",
   "icons": [
     {
       "src": "icon.svg",
