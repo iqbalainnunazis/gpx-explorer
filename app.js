@@ -19,16 +19,22 @@ map=new maplibregl.Map({container:'map',style:{version:8,sources:{},layers:[{id:
 map.addControl(new maplibregl.NavigationControl(),'top-right');map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'© OpenStreetMap contributors'}),'bottom-right');
 map.on('load',()=>{if(route.length)addRouteLayer();if(baseArchive)addVectorBase(baseArchive);if(demArchive)addTerrain(demArchive)});
 }
-function addVectorBase(archive){if(!map||!map.isStyleLoaded())return;try{if(map.getLayer('base-water')){['base-labels','base-path','base-roads','base-water-line','base-water','base-landcover','base-earth'].forEach(id=>{if(map.getLayer(id))map.removeLayer(id)});if(map.getSource('base'))map.removeSource('base')}
-protocol.add(archive.archive);map.addSource('base',{type:'vector',url:'pmtiles://'+archive.archive.source.getKey(),attribution:'© OpenStreetMap contributors'});
-const fill=(id,layer,color,filter)=>map.addLayer({id,type:'fill',source:'base','source-layer':layer,filter,paint:{'fill-color':color,'fill-opacity':.85}});
-fill('base-earth','earth','#e9e5d5',['==',['geometry-type'],'Polygon']);
-fill('base-landcover','landcover',['match',['get','kind'],'forest','#9dbb91','grassland','#c4d6a8','scrub','#aebd88','farmland','#d7d5a8','#c6d2b5'],['==',['geometry-type'],'Polygon']);
-fill('base-water','water','#91c5df',['==',['geometry-type'],'Polygon']);
-map.addLayer({id:'base-water-line',type:'line',source:'base','source-layer':'water',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':'#78b7d7','line-width':1.5}});
-map.addLayer({id:'base-roads',type:'line',source:'base','source-layer':'roads',paint:{'line-color':['match',['get','kind'],'highway','#fff5d8','major_road','#f5d8a5','path','#a77c55','minor_road','#fffdf1','#f6e8c8'],'line-width':['interpolate',['linear'],['zoom'],5,.3,12,1.4,15,3]}});
-map.addLayer({id:'base-path',type:'line',source:'base','source-layer':'roads',filter:['in',['get','kind_detail'],['literal',['path','track','footway','bridleway','steps']]],paint:{'line-color':'#a36c4d','line-width':['interpolate',['linear'],['zoom'],10,.7,16,2.5],'line-dasharray':[2,1]}});
-$('mapStatus').textContent='Basemap offline aktif · © OpenStreetMap contributors';
+function addVectorBase(archive){if(!map||!map.isStyleLoaded())return;try{
+  const removeIds=['base-path','base-roads','base-water-line','base-water','base-landcover','base-earth'];
+  removeIds.forEach(id=>{if(map.getLayer(id))map.removeLayer(id)});
+  if(map.getSource('base'))map.removeSource('base');
+  protocol.add(archive.archive);
+  map.addSource('base',{type:'vector',url:'pmtiles://'+archive.archive.source.getKey(),attribution:'© OpenStreetMap contributors'});
+  const polygon=['==',['geometry-type'],'Polygon'];
+  const line=['==',['geometry-type'],'LineString'];
+  const fill=(id,layer,color,filter=polygon)=>map.addLayer({id,type:'fill',source:'base','source-layer':layer,filter,paint:{'fill-color':color,'fill-opacity':.9}});
+  fill('base-earth','earth','#e9e5d5');
+  fill('base-landcover','landcover',['match',['get','kind'],'forest','#9dbb91','grassland','#c4d6a8','scrub','#aebd88','farmland','#d7d5a8','#c6d2b5']);
+  fill('base-water','water','#91c5df');
+  map.addLayer({id:'base-water-line',type:'line',source:'base','source-layer':'water',filter:line,paint:{'line-color':'#78b7d7','line-width':1.5}});
+  map.addLayer({id:'base-roads',type:'line',source:'base','source-layer':'roads',filter:line,paint:{'line-color':['match',['get','kind'],'highway','#fff5d8','major_road','#f5d8a5','path','#a77c55','minor_road','#fffdf1','#f6e8c8'],'line-width':['interpolate',['linear'],['zoom'],5,.3,12,1.4,15,3]}});
+  map.addLayer({id:'base-path',type:'line',source:'base','source-layer':'roads',filter:['all',line,['in',['get','kind_detail'],['literal',['path','track','footway','bridleway','steps']]]],paint:{'line-color':'#a36c4d','line-width':['interpolate',['linear'],['zoom'],10,.7,16,2.5],'line-dasharray':[2,1]}});
+  $('mapStatus').textContent='Basemap offline aktif · © OpenStreetMap contributors';
 }catch(e){$('mapStatus').textContent='Gagal membaca basemap: '+e.message;console.error(e)}}
 function addTerrain(archive){if(!map||!map.isStyleLoaded())return;try{protocol.add(archive.archive);if(!map.getSource('dem'))map.addSource('dem',{type:'raster-dem',url:'pmtiles://'+archive.source.getKey(),encoding:'terrarium',tileSize:512});if(!map.getLayer('hillshade'))map.addLayer({id:'hillshade',type:'hillshade',source:'dem',paint:{'hillshade-exaggeration':.55,'hillshade-shadow-color':'#52634e','hillshade-highlight-color':'#fff7df','hillshade-illumination-direction':315}},map.getLayer('base-water')?'base-water':undefined);$('mapStatus').textContent='Basemap + terrain hillshade aktif';}catch(e){$('mapStatus').textContent='DEM tidak dapat dibaca: '+e.message;console.error(e)}}
 function addRouteLayer(){if(!map||!map.isStyleLoaded()||!route.length)return;let fc={type:'Feature',geometry:{type:'LineString',coordinates:route.map(p=>[p.lon,p.lat])},properties:{}};if(map.getSource('track'))map.getSource('track').setData(fc);else{map.addSource('track',{type:'geojson',data:fc});map.addLayer({id:'track-line',type:'line',source:'track',paint:{'line-color':'#168a58','line-width':4,'line-opacity':.95}});map.addLayer({id:'track-casing',type:'line',source:'track',paint:{'line-color':'#fff','line-width':6,'line-opacity':.7},layout:{'line-cap':'round','line-join':'round'}});map.moveLayer('track-casing');map.moveLayer('track-line')}
