@@ -79,8 +79,8 @@ function buildTerrain(points){
   }
   function makeRuns(types){
     const out=[];let start=0,type=types[0];
-    for(let i=1;i<types.length;i++)if(types[i]!==type){out.push({type,startIndex:start,endIndex:i,distanceKm:points[i].km-points[start].km});start=i;type=types[i]}
-    out.push({type,startIndex:start,endIndex:n-1,distanceKm:points[n-1].km-points[start].km});
+    for(let i=1;i<types.length;i++)if(types[i]!==type){out.push({type,startIndex:start,endIndex:i,startKm:points[start].km,endKm:points[i].km,distanceKm:points[i].km-points[start].km});start=i;type=types[i]}
+    out.push({type,startIndex:start,endIndex:n-1,startKm:points[start].km,endKm:points[n-1].km,distanceKm:points[n-1].km-points[start].km});
     return out;
   }
   let initial=makeRuns(edgeTypes);
