@@ -1,4 +1,4 @@
-const CACHE='gpx-explorer-west-java-v2';
+const CACHE='gpx-explorer-west-java-v3';
 const CORE=['./','./index.html','./app.css','./app.js','./manifest.webmanifest','./icon.svg'];
 const CDN=['https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.js','https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.css','https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(CORE);for(const u of CDN){try{const r=await fetch(u,{mode:'cors'});if(r.ok)await c.put(u,r)}catch(_){}}await self.skipWaiting()})())});
