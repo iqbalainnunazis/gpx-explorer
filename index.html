@@ -16,8 +16,9 @@
 <section class="metrics">
  <article><small>DISTANCE</small><b id="distance">—</b></article><article><small>GAIN · RAW</small><b id="gain">—</b></article><article><small>HIGHEST</small><b id="high">—</b></article><article><small>LOWEST</small><b id="low">—</b></article>
 </section>
+<div class="map-profile-layout">
 <section class="panel map-panel">
- <div class="section-head"><div><h2>2 · Topographic map</h2><p id="mapStatus">Import map pack untuk melihat peta geografis offline.</p></div><button id="fitRoute" class="btn">Fit route</button></div>
+ <div class="section-head"><div><h2>2 · Topographic map</h2><p id="mapStatus">Import map pack untuk melihat peta geografis offline.</p></div><div class="map-head-actions"><button id="fitRoute" class="btn">Fit all</button><button id="centerCursor" class="btn">Center slider</button></div></div>
  <div id="map"></div>
  <div class="map-controls">
   <label class="btn" for="baseFile">Import basemap .pmtiles</label><input id="baseFile" type="file" accept=".pmtiles" hidden>
@@ -27,16 +28,44 @@
  <div class="legend"><span><i class="uphill"></i> Tanjakan</span><span><i class="flat"></i> Datar</span><span><i class="downhill"></i> Turunan</span><span><i class="orange"></i> Posisi slider</span><span><i class="shade"></i> Hillshade</span></div>
  <p class="tiny">Peta offline membutuhkan file PMTiles yang diimpor. Basemap: jalan, jalur, hutan, sungai, tempat. Terrain DEM opsional untuk hillshade. Atribusi OpenStreetMap ditampilkan di peta.</p>
 </section>
-<section class="panel">
+<section class="panel profile-panel">
  <div class="section-head"><div><h2>3 · Elevation profile</h2><p>Geser posisi untuk menyinkronkan marker di peta.</p></div><span class="pill" id="cursorKm">0.00 km</span></div>
  <canvas id="profile" height="190"></canvas>
  <div class="readouts"><div><small>KM</small><b id="rkm">—</b></div><div><small>ELEVATION</small><b id="rele">—</b></div><div><small>GRADE</small><b id="rgrade">—</b></div><div><small>COORDINATES</small><b id="rcoord">—</b></div></div>
  <input id="slider" type="range" min="0" max="1" value="0" disabled>
  <div class="actions"><button id="prev" class="btn" disabled>− 1 km</button><button id="reset" class="btn" disabled>Reset</button><button id="next" class="btn" disabled>+ 1 km</button></div>
 </section>
+</div>
+
+<section class="panel waypoint-panel">
+ <div class="section-head"><div><h2>4 · Route waypoints</h2><p>Tambah WS, checkpoint, posko, toilet, start/finish, atau titik khusus pada kilometer rute aktif.</p></div></div>
+ <div class="waypoint-form">
+  <label>Jenis titik
+   <select id="waypointType">
+    <option value="ws">WS · Water Station</option>
+    <option value="cp">CP · Checkpoint</option>
+    <option value="posko">Posko</option>
+    <option value="toilet">Toilet</option>
+    <option value="start">Start</option>
+    <option value="finish">Finish</option>
+    <option value="custom">Titik khusus</option>
+   </select>
+  </label>
+  <label>Nama titik
+   <input id="waypointName" type="text" placeholder="Contoh: WS 2 · Kandang Badak" maxlength="60">
+  </label>
+  <label>Posisi KM
+   <input id="waypointKm" type="number" min="0" step="0.01" placeholder="Contoh: 12.5">
+  </label>
+  <button id="useSliderKm" class="btn">Pakai KM slider</button>
+  <button id="addWaypoint" class="btn primary">＋ Tambah titik</button>
+ </div>
+ <div id="waypointList" class="waypoint-list">Pilih rute GPX untuk menambahkan titik.</div>
+ <p class="tiny">Titik dipasangkan ke koordinat GPX terdekat dari KM yang dimasukkan dan disimpan di browser untuk rute tersebut. Tap nama titik untuk menuju lokasinya di peta.</p>
+</section>
 
 <section class="panel terrain-panel">
- <div class="section-head"><div><h2>4 · Terrain analysis</h2><p>Warna jalur dan profil menunjukkan tanjakan, datar, serta turunan berdasarkan elevasi GPX.</p></div></div>
+ <div class="section-head"><div><h2>5 · Terrain analysis</h2><p>Warna jalur dan profil menunjukkan tanjakan, datar, serta turunan berdasarkan elevasi GPX.</p></div></div>
  <div class="settings"><label>Ambang grade <select id="terrainThreshold"><option value="2">±2%</option><option value="3" selected>±3%</option><option value="5">±5%</option><option value="8">±8%</option></select></label><label>Jendela analisis <select id="terrainWindow"><option value="50">50 m</option><option value="100" selected>100 m</option><option value="200">200 m</option><option value="300">300 m</option></select></label></div>
  <div class="terrain-legend"><span><i class="uphill"></i> Tanjakan</span><span><i class="flat"></i> Datar</span><span><i class="downhill"></i> Turunan</span></div>
  <div id="terrainSummary" class="terrain-summary">Upload GPX untuk melihat klasifikasi medan.</div>
@@ -45,13 +74,13 @@
 </section>
 
 <section class="panel">
- <div class="section-head"><div><h2>5 · Climb analysis</h2><p>Bandingkan gain mentah dan gain yang sudah dihaluskan.</p></div></div>
+ <div class="section-head"><div><h2>6 · Climb analysis</h2><p>Bandingkan gain mentah dan gain yang sudah dihaluskan.</p></div></div>
  <div class="settings"><label>Smoothing <select id="smooth"><option value="0">Raw</option><option value="3">3 m</option><option value="5" selected>5 m</option><option value="10">10 m</option><option value="15">15 m</option></select></label><label>Segmen <select id="segSize"><option value="1">1 km</option><option value="5" selected>5 km</option><option value="10">10 km</option></select></label></div>
  <div class="readouts four"><div><small>GAIN SMOOTHED</small><b id="sgain">—</b></div><div><small>LOSS SMOOTHED</small><b id="sloss">—</b></div><div><small>AVG GRADE*</small><b id="avggrade">—</b></div><div><small>TRACK POINTS</small><b id="points">—</b></div></div>
  <div id="segments" class="segments"></div><p class="tiny">*Moving-average smoothing sederhana, bukan koreksi altimeter resmi COROS/Garmin/Strava.</p>
 </section>
 <section class="panel">
- <div class="section-head"><div><h2>6 · Offline storage</h2><p>Map pack disimpan di browser pada perangkat ini.</p></div><span id="storageState" class="pill">Local storage</span></div>
+ <div class="section-head"><div><h2>7 · Offline storage</h2><p>Map pack disimpan di browser pada perangkat ini.</p></div><span id="storageState" class="pill">Local storage</span></div>
  <div class="storage-row"><div><b id="baseName">Basemap: belum ada</b><small id="baseSize">—</small></div><button id="exportBase" class="btn ghost" disabled>Export</button></div>
  <div class="storage-row"><div><b id="demName">Terrain DEM: belum ada</b><small id="demSize">—</small></div><button id="exportDem" class="btn ghost" disabled>Export</button></div>
  <p class="tiny">Map pack disimpan di IndexedDB. Kapasitas bergantung pada browser dan ruang kosong perangkat. Jangan hapus data situs/browser jika ingin mempertahankan map pack. Ekspor cadangan tersedia.</p>
