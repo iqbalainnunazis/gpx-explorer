@@ -18,6 +18,7 @@ protocol=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',protocol.tile);
 map=new maplibregl.Map({container:'map',style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#dce6d9'}}]},center:[107.5,-6.8],zoom:7,attributionControl:false});
 map.addControl(new maplibregl.NavigationControl(),'top-right');map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'© OpenStreetMap contributors'}),'bottom-right');
 map.on('load',()=>{if(demArchive)addTerrain(demArchive);if(baseArchive)addVectorBase(baseArchive);drawAllRoutes();if(route.length)select(selected,false);renderWaypoints()});
+map.on('click',ev=>{if(!route.length)return;let best=Infinity,idx=0;const cos=Math.cos(ev.lngLat.lat*Math.PI/180);route.forEach((p,i)=>{const dx=(p.lon-ev.lngLat.lng)*cos,dy=p.lat-ev.lngLat.lat,d=dx*dx+dy*dy;if(d<best){best=d;idx=i}});$('waypointKm').value=route[idx].km.toFixed(2);status('Posisi titik dipilih di KM '+route[idx].km.toFixed(2)+'. Pilih jenis titik lalu tekan Tambah titik.')});
 }
 function addVectorBase(item){if(!map||!map.isStyleLoaded())return false;try{
   const removeIds=['base-path','base-roads','base-water-line','base-water','base-landuse','base-landcover','base-earth'];
@@ -163,7 +164,7 @@ function removeRoute(id){
   const item=routes.find(x=>x.id===id);if(!item)return;
   if(map){['route-line-'+id,'route-casing-'+id].forEach(x=>{if(map.getLayer(x))map.removeLayer(x)});if(map.getSource('route-'+id))map.removeSource('route-'+id)}
   routes=routes.filter(x=>x.id!==id);
-  if(activeRouteId===id){activeRouteId=routes[0]?.id||null;if(activeRouteId)setActiveRoute(activeRouteId);else{route=[];routeTerrain=null;total=0;$('slider').disabled=true;['prev','next','reset'].forEach(x=>$(x).disabled=true);updateStats();drawProfile();renderTerrainAnalysis()}}
+  if(activeRouteId===id){activeRouteId=routes[0]?.id||null;if(activeRouteId)setActiveRoute(activeRouteId);else{route=[];routeTerrain=null;total=0;$('slider').disabled=true;['prev','next','reset'].forEach(x=>$(x).disabled=true);updateStats();drawProfile();renderTerrainAnalysis();renderWaypoints()}}
   renderRouteList();drawAllRoutes();status(routes.length+' rute GPX tersimpan di sesi ini.');
 }
 function setActiveRoute(id){
@@ -171,7 +172,7 @@ function setActiveRoute(id){
   activeRouteId=id;route=item.points;total=item.distance;routeTerrain=item.terrain;selected=0;
   $('slider').disabled=false;$('slider').max=route.length-1;
   ['prev','next','reset'].forEach(x=>$(x).disabled=false);
-  $('slider').value=0;
+  $('slider').value=0;$('waypointKm').value='0.00';
   renderRouteList();drawAllRoutes();updateStats();renderTerrainAnalysis();renderWaypoints();select(0,false);
   if(item.visible&&map)fitVisibleRoutes();
   status('Rute aktif: '+item.name+' · '+route.length.toLocaleString()+' titik GPS.');
