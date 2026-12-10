@@ -49,3 +49,44 @@ body{margin:0;background:var(--bg);color:var(--text);font:calc(15px * var(--font
 .legend .uphill{background:#f16e4b}
 .legend .flat{background:#42c98a}
 .legend .downhill{background:#4da7f0}
+
+/* Map + elevation companion layout */
+.map-profile-layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:10px;align-items:start}
+.map-profile-layout>.panel{margin:10px 0;min-width:0}
+.map-head-actions{display:flex;gap:6px;flex-wrap:wrap}
+.profile-panel{min-width:0}
+.profile-panel #profile{height:230px}
+#slider{height:26px;cursor:pointer}
+.waypoint-form{display:grid;grid-template-columns:1.2fr 1.8fr 1fr auto auto;align-items:end;gap:8px;margin:12px 0}
+.waypoint-form label{display:grid;gap:5px;color:var(--muted);font-size:calc(11px * var(--font-scale,1));min-width:0}
+.waypoint-form select,.waypoint-form input{width:100%;min-width:0;margin:0;background:#24362b;color:var(--text);border:1px solid #3b5545;border-radius:9px;padding:9px 10px;font:inherit;font-size:calc(12px * var(--font-scale,1))}
+.waypoint-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
+.waypoint-item{display:grid;grid-template-columns:34px minmax(0,1fr) 28px;align-items:center;gap:8px;background:#141e18;border:1px solid var(--line);border-radius:10px;padding:8px}
+.waypoint-pin{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;color:#fff;font-size:calc(10px * var(--font-scale,1));font-weight:800;box-shadow:0 2px 8px #0005}
+.waypoint-detail{display:block;min-width:0;text-align:left;background:none;border:0;padding:0;color:var(--text);cursor:pointer;font:inherit}
+.waypoint-detail b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(12px * var(--font-scale,1))}
+.waypoint-detail small{display:block;color:var(--muted);font-size:calc(10px * var(--font-scale,1));margin-top:3px}
+.waypoint-remove{width:26px;height:26px;background:transparent;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:calc(17px * var(--font-scale,1));cursor:pointer}
+.map-waypoint{display:flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 5px;border:2px solid #fff;border-radius:15px;color:#fff;font-size:10px;font-weight:850;box-shadow:0 2px 8px #0008;white-space:nowrap;cursor:pointer}
+@media(max-width:760px){
+ .map-profile-layout{grid-template-columns:minmax(0,1fr);gap:0}
+ .map-profile-layout>.map-panel{position:sticky;top:0;z-index:8;align-self:start;box-shadow:0 6px 18px #0006;margin:0 -1px 10px;padding:9px 10px}
+ .map-panel .section-head{gap:6px}
+ .map-panel .section-head h2{font-size:calc(13px * var(--font-scale,1))}
+ .map-panel .section-head p{font-size:calc(10px * var(--font-scale,1));max-width:58vw}
+ .map-panel #map{height:205px;margin-top:7px}
+ .map-panel .map-controls,.map-panel .legend,.map-panel>.tiny{display:none}
+ .map-head-actions .btn{padding:6px 8px;font-size:calc(10px * var(--font-scale,1))}
+ .map-profile-layout>.profile-panel{margin-top:0}
+ .profile-panel #profile{height:205px}
+ .waypoint-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .waypoint-form label:nth-child(2){grid-column:span 2}
+ .waypoint-list{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:420px){
+ .map-panel #map{height:185px}
+ .map-panel .section-head p{display:none}
+ .map-head-actions .btn{padding:6px 7px}
+ .waypoint-form{grid-template-columns:1fr 1fr}
+ .waypoint-form label:nth-child(2){grid-column:span 2}
+}
