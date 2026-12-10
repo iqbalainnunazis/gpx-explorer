@@ -1,5 +1,5 @@
 /* GPX Explorer West Java PWA */
-const $=id=>document.getElementById(id);let route=[],total=0,selected=0,map=null,protocol=null,baseArchive=null,demArchive=null,routeSourceReady=false;
+const $=id=>document.getElementById(id);let route=[],total=0,selected=0,map=null,protocol=null,baseArchive=null,demArchive=null,routeSourceReady=false;let routes=[],activeRouteId=null,routeSerial=0,routeTerrain=null,fontScale=1;const ROUTE_COLORS=['#55c98b','#68aef2','#d78be8','#f0b35a','#e77f8f','#75c8cc'];const SLOPE_COLORS={uphill:'#f16e4b',flat:'#42c98a',downhill:'#4da7f0',unknown:'#a5b0a8'};
 const DB='gpx-explorer-db',STORE='maps';
 function openDB(){return new Promise((res,rej)=>{const q=indexedDB.open(DB,1);q.onupgradeneeded=()=>q.result.createObjectStore(STORE);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 async function dbPut(k,v){const d=await openDB();return new Promise((res,rej)=>{let t=d.transaction(STORE,'readwrite');t.objectStore(STORE).put(v,k);t.oncomplete=()=>{d.close();res()};t.onerror=()=>rej(t.error)})}
@@ -17,7 +17,7 @@ function initMap(){if(!window.maplibregl||!window.pmtiles){$('mapStatus').textCo
 protocol=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',protocol.tile);
 map=new maplibregl.Map({container:'map',style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#dce6d9'}}]},center:[107.5,-6.8],zoom:7,attributionControl:false});
 map.addControl(new maplibregl.NavigationControl(),'top-right');map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'© OpenStreetMap contributors'}),'bottom-right');
-map.on('load',()=>{if(demArchive)addTerrain(demArchive);if(baseArchive)addVectorBase(baseArchive);if(route.length)addRouteLayer()});
+map.on('load',()=>{if(demArchive)addTerrain(demArchive);if(baseArchive)addVectorBase(baseArchive);drawAllRoutes();if(route.length)select(selected,false)});
 }
 function addVectorBase(item){if(!map||!map.isStyleLoaded())return false;try{
   const removeIds=['base-path','base-roads','base-water-line','base-water','base-landuse','base-landcover','base-earth'];
@@ -59,16 +59,261 @@ function addTerrain(archive){
     $('mapStatus').textContent='Basemap + terrain hillshade aktif · © OpenStreetMap contributors';
   }catch(e){$('mapStatus').textContent='DEM tidak dapat dibaca: '+e.message;console.error('Terrain restore/render error:',e)}
 }
-function addRouteLayer(){if(!map||!map.isStyleLoaded()||!route.length)return;let fc={type:'Feature',geometry:{type:'LineString',coordinates:route.map(p=>[p.lon,p.lat])},properties:{}};if(map.getSource('track'))map.getSource('track').setData(fc);else{map.addSource('track',{type:'geojson',data:fc});map.addLayer({id:'track-line',type:'line',source:'track',paint:{'line-color':'#168a58','line-width':4,'line-opacity':.95}});map.addLayer({id:'track-casing',type:'line',source:'track',paint:{'line-color':'#fff','line-width':6,'line-opacity':.7},layout:{'line-cap':'round','line-join':'round'}});map.moveLayer('track-casing');map.moveLayer('track-line')}
-let coords=route.map(p=>[p.lon,p.lat]),bounds=coords.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(coords[0],coords[0]));map.fitBounds(bounds,{padding:35,duration:0});}
-function select(i,pan=true){selected=Math.max(0,Math.min(route.length-1,i));let p=route[selected];$('slider').value=selected;$('rkm').textContent=p.km.toFixed(2)+' km';$('cursorKm').textContent=p.km.toFixed(2)+' km';$('rele').textContent=p.ele==null?'N/A':Math.round(p.ele)+' mdpl';let a=route[Math.max(0,selected-2)],b=route[Math.min(route.length-1,selected+2)],g=p.ele==null||a.ele==null||b.ele==null?null:(b.ele-a.ele)/Math.max(.001,(b.km-a.km)*1000)*100;$('rgrade').textContent=g==null?'N/A':(g>0?'+':'')+g.toFixed(1)+'%';$('rcoord').textContent=p.lat.toFixed(5)+', '+p.lon.toFixed(5);if(map){if(map.getSource('cursor'))map.getSource('cursor').setData({type:'Feature',geometry:{type:'Point',coordinates:[p.lon,p.lat]}});else if(map.isStyleLoaded()){map.addSource('cursor',{type:'geojson',data:{type:'Feature',geometry:{type:'Point',coordinates:[p.lon,p.lat]}}});map.addLayer({id:'cursor-dot',type:'circle',source:'cursor',paint:{'circle-radius':8,'circle-color':'#f4ad51','circle-stroke-color':'#fff','circle-stroke-width':3}})}if(pan)map.easeTo({center:[p.lon,p.lat],duration:0})}drawProfile()}
-function drawProfile(){let c=$('profile'),r=c.getBoundingClientRect(),dpr=devicePixelRatio||1,w=r.width,h=190;c.width=w*dpr;c.height=h*dpr;let g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);if(!route.length)return;let v=route.map(p=>p.ele);if(v.some(x=>x==null)){g.fillStyle='#9eafa3';g.fillText('File GPX tidak memiliki elevasi.',10,30);return}let mn=Math.min(...v),mx=Math.max(...v);if(mn===mx)mx++;let l=40,t=12,b=25,cw=w-l-10,ch=h-t-b,X=i=>l+route[i].km/total*cw,Y=e=>t+(mx-e)/(mx-mn)*ch;g.strokeStyle='#2b3c31';g.fillStyle='#9eafa3';g.font='10px system-ui';for(let j=0;j<5;j++){let e=mx-(mx-mn)*j/4,y=Y(e);g.beginPath();g.moveTo(l,y);g.lineTo(w-10,y);g.stroke();g.fillText(Math.round(e),3,y+3)}g.beginPath();route.forEach((p,i)=>i?g.lineTo(X(i),Y(p.ele)):g.moveTo(X(i),Y(p.ele)));g.lineTo(X(route.length-1),t+ch);g.lineTo(l,t+ch);g.closePath();g.fillStyle='rgba(66,207,139,.15)';g.fill();g.beginPath();route.forEach((p,i)=>i?g.lineTo(X(i),Y(p.ele)):g.moveTo(X(i),Y(p.ele)));g.strokeStyle='#42cf8b';g.lineWidth=2;g.stroke();let x=X(selected),y=Y(v[selected]);g.beginPath();g.moveTo(x,t);g.lineTo(x,t+ch);g.setLineDash([4,4]);g.strokeStyle='#f4ad51';g.stroke();g.setLineDash([]);g.beginPath();g.arc(x,y,5,0,7);g.fillStyle='#f4ad51';g.fill();g.fillStyle='#9eafa3';g.fillText('0 km',l,h-5);g.fillText(total.toFixed(1)+' km',w-49,h-5)}
-function updateStats(){if(!route.length)return;let v=route.map(p=>p.ele).filter(x=>x!=null),raw=gainLoss(v);$('distance').textContent=total.toFixed(2)+' km';$('gain').textContent=v.length===route.length?Math.round(raw[0]).toLocaleString()+' m':'N/A';$('high').textContent=v.length===route.length?Math.max(...v).toFixed(0)+' m':'N/A';$('low').textContent=v.length===route.length?Math.min(...v).toFixed(0)+' m':'N/A';$('points').textContent=route.length.toLocaleString();let sm=smoothed(+$('smooth').value),gl=gainLoss(sm);$('sgain').textContent=Math.round(gl[0]).toLocaleString()+' m';$('sloss').textContent=Math.round(gl[1]).toLocaleString()+' m';$('avggrade').textContent=((gl[0]-gl[1])/(total*1000)*100).toFixed(1)+'%';renderSegments()}
-function renderSegments(){if(!route.length)return;let size=+$('segSize').value,el=$('segments');el.innerHTML='';for(let s=0;s<total;s+=size){let e=Math.min(total,s+size),a=route.findIndex(p=>p.km>=s),b=route.findIndex(p=>p.km>=e);if(b<0)b=route.length-1;let vals=smoothed(+$('smooth').value).slice(a,b+1),gl=gainLoss(vals),bt=document.createElement('button');bt.textContent=`${s}–${e.toFixed(1)} km · +${Math.round(gl[0])}/−${Math.round(gl[1])} m`;bt.onclick=()=>select(a);el.append(bt)}}
+function activeItem(){return routes.find(x=>x.id===activeRouteId)||null}
+function buildTerrain(points){
+  const n=points.length,windowM=+$('terrainWindow').value||100,threshold=+$('terrainThreshold').value||3;
+  if(n<2)return {edgeTypes:[],grades:[],runs:[],stats:{uphill:0,flat:0,downhill:0,unknown:0},hasElevation:false};
+  const hasElevation=points.every(p=>Number.isFinite(p.ele));
+  let edgeTypes=[],grades=[],left=0,right=1;
+  for(let i=0;i<n-1;i++){
+    const mid=(points[i].km+points[i+1].km)/2,half=windowM/2000;
+    while(left<i&&points[left].km<mid-half)left++;
+    if(right<i+1)right=i+1;
+    while(right<n-1&&points[right].km<mid+half)right++;
+    let a=left,b=right;
+    if(b<=a){a=i;b=i+1}
+    const pa=points[a],pb=points[b],dist=(pb.km-pa.km)*1000;
+    const grade=Number.isFinite(pa.ele)&&Number.isFinite(pb.ele)&&dist>0?(pb.ele-pa.ele)/dist*100:null;
+    grades.push(grade);
+    edgeTypes.push(grade==null?'unknown':grade>=threshold?'uphill':grade<=-threshold?'downhill':'flat');
+  }
+  function makeRuns(types){
+    const out=[];let start=0,type=types[0];
+    for(let i=1;i<types.length;i++)if(types[i]!==type){out.push({type,startIndex:start,endIndex:i,distanceKm:points[i].km-points[start].km});start=i;type=types[i]}
+    out.push({type,startIndex:start,endIndex:n-1,distanceKm:points[n-1].km-points[start].km});
+    return out;
+  }
+  let initial=makeRuns(edgeTypes);
+  for(let i=0;i<initial.length;i++){
+    const r=initial[i];
+    if(initial.length>1&&r.distanceKm<.12){
+      const replacement=i>0?initial[i-1].type:initial[i+1].type;
+      for(let k=r.startIndex;k<r.endIndex;k++)edgeTypes[k]=replacement;
+    }
+  }
+  const runs=makeRuns(edgeTypes);
+  const stats={uphill:0,flat:0,downhill:0,unknown:0};
+  for(const r of runs){
+    const a=points[r.startIndex],b=points[r.endIndex];
+    let gain=0,loss=0,gradeSum=0,gradeCount=0;
+    for(let k=r.startIndex;k<r.endIndex;k++){
+      const x=points[k].ele,y=points[k+1].ele;
+      if(Number.isFinite(x)&&Number.isFinite(y)){const d=y-x;if(d>0)gain+=d;else loss-=d}
+      if(Number.isFinite(grades[k])){gradeSum+=grades[k];gradeCount++}
+    }
+    r.gain=gain;r.loss=loss;r.avgGrade=gradeCount?gradeSum/gradeCount:null;
+    r.elevationChange=Number.isFinite(a.ele)&&Number.isFinite(b.ele)?b.ele-a.ele:null;
+    stats[r.type]+=r.distanceKm;
+  }
+  return {edgeTypes,grades,runs,stats,hasElevation};
+}
+function routeFeatureCollection(item){
+  const runs=item.terrain.runs;
+  return {type:'FeatureCollection',features:runs.map(r=>({
+    type:'Feature',properties:{slope:r.type},
+    geometry:{type:'LineString',coordinates:item.points.slice(r.startIndex,r.endIndex+1).map(p=>[p.lon,p.lat])}
+  }))};
+}
+function renderRouteLayer(item){
+  if(!map||!map.isStyleLoaded())return;
+  const sid='route-'+item.id, lid='route-line-'+item.id, cid='route-casing-'+item.id;
+  if(!item.visible){
+    if(map.getLayer(lid))map.setLayoutProperty(lid,'visibility','none');
+    if(map.getLayer(cid))map.setLayoutProperty(cid,'visibility','none');
+    return;
+  }
+  const data=routeFeatureCollection(item);
+  if(map.getSource(sid))map.getSource(sid).setData(data);
+  else{
+    map.addSource(sid,{type:'geojson',data});
+    map.addLayer({id:cid,type:'line',source:sid,paint:{'line-color':'#18221d','line-width':item.id===activeRouteId?7:5,'line-opacity':.62},layout:{'line-cap':'round','line-join':'round'}});
+    map.addLayer({id:lid,type:'line',source:sid,paint:{'line-color':['match',['get','slope'],'uphill',SLOPE_COLORS.uphill,'downhill',SLOPE_COLORS.downhill,'flat',SLOPE_COLORS.flat,SLOPE_COLORS.unknown],'line-width':item.id===activeRouteId?4.8:3.2,'line-opacity':item.id===activeRouteId?.98:.78},layout:{'line-cap':'round','line-join':'round'}});
+  }
+  map.setLayoutProperty(lid,'visibility','visible');map.setLayoutProperty(cid,'visibility','visible');
+  map.setPaintProperty(lid,'line-width',item.id===activeRouteId?4.8:3.2);
+  map.setPaintProperty(cid,'line-width',item.id===activeRouteId?7:5);
+  map.moveLayer(cid);map.moveLayer(lid);
+}
+function drawAllRoutes(){if(!map||!map.isStyleLoaded())return;routes.forEach(renderRouteLayer)}
+function fitVisibleRoutes(){
+  if(!map||!routes.some(r=>r.visible))return;
+  const pts=routes.filter(r=>r.visible).flatMap(r=>r.points);
+  if(!pts.length)return;
+  const coords=pts.map(p=>[p.lon,p.lat]),bounds=coords.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(coords[0],coords[0]));
+  map.fitBounds(bounds,{padding:35,duration:0,maxZoom:14});
+}
+function renderRouteList(){
+  const el=$('routeList');el.innerHTML='';
+  if(!routes.length){const empty=document.createElement('div');empty.className='route-empty';empty.textContent='Belum ada GPX. Lo bisa pilih beberapa file sekaligus.';el.append(empty);$('routeName').textContent='Belum ada rute dipilih';return}
+  routes.forEach(item=>{
+    const row=document.createElement('div');row.className='route-item'+(item.id===activeRouteId?' active':'');
+    const toggle=document.createElement('input');toggle.type='checkbox';toggle.checked=item.visible;toggle.title='Tampilkan rute di peta';
+    toggle.onchange=()=>{item.visible=toggle.checked;renderRouteLayer(item);renderRouteList()};
+    const swatch=document.createElement('span');swatch.className='route-swatch';swatch.style.background=item.color;
+    const name=document.createElement('button');name.type='button';name.className='route-select';name.textContent=item.name;name.title='Pilih rute untuk grafik dan statistik';
+    name.onclick=()=>setActiveRoute(item.id);
+    const info=document.createElement('small');info.className='route-meta';info.textContent=item.distance.toFixed(2)+' km · '+item.points.length.toLocaleString()+' titik';
+    const textWrap=document.createElement('div');textWrap.className='route-info';textWrap.append(name,info);
+    const remove=document.createElement('button');remove.type='button';remove.className='route-remove';remove.textContent='×';remove.title='Hapus rute';remove.onclick=()=>removeRoute(item.id);
+    row.append(toggle,swatch,textWrap,remove);el.append(row);
+  });
+  const active=activeItem();$('routeName').textContent=active?'Aktif: '+active.name:'Pilih rute untuk dianalisis';
+}
+function removeRoute(id){
+  const item=routes.find(x=>x.id===id);if(!item)return;
+  if(map){['route-line-'+id,'route-casing-'+id].forEach(x=>{if(map.getLayer(x))map.removeLayer(x)});if(map.getSource('route-'+id))map.removeSource('route-'+id)}
+  routes=routes.filter(x=>x.id!==id);
+  if(activeRouteId===id){activeRouteId=routes[0]?.id||null;if(activeRouteId)setActiveRoute(activeRouteId);else{route=[];routeTerrain=null;total=0;$('slider').disabled=true;['prev','next','reset'].forEach(x=>$(x).disabled=true);updateStats();drawProfile();renderTerrainAnalysis()}}
+  renderRouteList();drawAllRoutes();status(routes.length+' rute GPX tersimpan di sesi ini.');
+}
+function setActiveRoute(id){
+  const item=routes.find(x=>x.id===id);if(!item)return;
+  activeRouteId=id;route=item.points;total=item.distance;routeTerrain=item.terrain;selected=0;
+  $('slider').disabled=false;$('slider').max=route.length-1;
+  ['prev','next','reset'].forEach(x=>$(x).disabled=false);
+  $('slider').value=0;
+  renderRouteList();drawAllRoutes();updateStats();renderTerrainAnalysis();select(0,false);
+  if(item.visible&&map)fitVisibleRoutes();
+  status('Rute aktif: '+item.name+' · '+route.length.toLocaleString()+' titik GPS.');
+}
+function updateFontScale(value){
+  fontScale=Math.max(.85,Math.min(1.35,Number(value)||1));
+  document.documentElement.style.setProperty('--font-scale',fontScale);
+  try{localStorage.setItem('gpx-font-scale',String(fontScale))}catch(e){}
+  const control=$('fontScale');if(control)control.value=String(fontScale);
+}
+function loadFontScale(){
+  let value=1;try{value=Number(localStorage.getItem('gpx-font-scale'))||1}catch(e){}
+  updateFontScale(value);
+}
+function refreshTerrainAnalysis(){
+  routes.forEach(item=>{item.terrain=buildTerrain(item.points)});
+  const active=activeItem();if(active)routeTerrain=active.terrain;
+  drawAllRoutes();drawProfile();renderTerrainAnalysis();
+}
+function select(i,pan=true){
+  if(!route.length)return;
+  selected=Math.max(0,Math.min(route.length-1,i));const p=route[selected];
+  $('slider').value=selected;$('rkm').textContent=p.km.toFixed(2)+' km';$('cursorKm').textContent=p.km.toFixed(2)+' km';
+  $('rele').textContent=p.ele==null?'N/A':Math.round(p.ele)+' mdpl';
+  const a=route[Math.max(0,selected-2)],b=route[Math.min(route.length-1,selected+2)];
+  const grade=p.ele==null||a.ele==null||b.ele==null?null:(b.ele-a.ele)/Math.max(.001,(b.km-a.km)*1000)*100;
+  $('rgrade').textContent=grade==null?'N/A':(grade>0?'+':'')+grade.toFixed(1)+'%';
+  $('rcoord').textContent=p.lat.toFixed(5)+', '+p.lon.toFixed(5);
+  if(map){
+    const feature={type:'Feature',geometry:{type:'Point',coordinates:[p.lon,p.lat]}};
+    if(map.getSource('cursor'))map.getSource('cursor').setData(feature);
+    else if(map.isStyleLoaded()){map.addSource('cursor',{type:'geojson',data:feature});map.addLayer({id:'cursor-dot',type:'circle',source:'cursor',paint:{'circle-radius':8,'circle-color':'#f4ad51','circle-stroke-color':'#fff','circle-stroke-width':3}})}
+    if(pan)map.easeTo({center:[p.lon,p.lat],duration:0});
+    if(map.getLayer('cursor-dot'))map.moveLayer('cursor-dot');
+  }
+  drawProfile();
+}
+function drawProfile(){
+  const c=$('profile'),r=c.getBoundingClientRect(),dpr=devicePixelRatio||1,w=r.width,h=190;
+  c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  if(!route.length)return;
+  const v=route.map(p=>p.ele);
+  if(v.some(x=>x==null)){g.fillStyle='#9eafa3';g.font=(11*fontScale)+'px system-ui';g.fillText('File GPX tidak memiliki elevasi.',10,30);return}
+  let mn=Math.min(...v),mx=Math.max(...v);if(mn===mx)mx++;
+  const l=42,t=13,b=25,cw=w-l-10,ch=h-t-b,X=i=>l+route[i].km/total*cw,Y=e=>t+(mx-e)/(mx-mn)*ch;
+  g.strokeStyle='#2b3c31';g.fillStyle='#9eafa3';g.font=(10*fontScale)+'px system-ui';
+  for(let j=0;j<5;j++){const e=mx-(mx-mn)*j/4,y=Y(e);g.beginPath();g.moveTo(l,y);g.lineTo(w-10,y);g.stroke();g.fillText(Math.round(e),3,y+3)}
+  g.beginPath();route.forEach((p,i)=>i?g.lineTo(X(i),Y(p.ele)):g.moveTo(X(i),Y(p.ele)));g.lineTo(X(route.length-1),t+ch);g.lineTo(l,t+ch);g.closePath();g.fillStyle='rgba(66,207,139,.10)';g.fill();
+  for(let i=0;i<route.length-1;i++){
+    const type=routeTerrain?.edgeTypes?.[i]||'unknown';
+    g.beginPath();g.moveTo(X(i),Y(v[i]));g.lineTo(X(i+1),Y(v[i+1]));
+    g.strokeStyle=SLOPE_COLORS[type]||SLOPE_COLORS.unknown;g.lineWidth=2.4;g.stroke();
+  }
+  const x=X(selected),y=Y(v[selected]);g.beginPath();g.moveTo(x,t);g.lineTo(x,t+ch);g.setLineDash([4,4]);g.strokeStyle='#f4ad51';g.stroke();g.setLineDash([]);
+  g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fillStyle='#f4ad51';g.fill();
+  g.fillStyle='#9eafa3';g.fillText('0 km',l,h-5);g.fillText(total.toFixed(1)+' km',w-52,h-5);
+}
+function updateStats(){
+  if(!route.length){
+    ['distance','gain','high','low','sgain','sloss','avggrade','points'].forEach(id=>$(id).textContent='—');
+    $('segments').innerHTML='';return;
+  }
+  const values=route.map(p=>p.ele),valid=values.filter(Number.isFinite),raw=gainLoss(values);
+  $('distance').textContent=total.toFixed(2)+' km';
+  $('gain').textContent=valid.length===route.length?Math.round(raw[0]).toLocaleString()+' m':'N/A';
+  $('high').textContent=valid.length?Math.max(...valid).toFixed(0)+' m':'N/A';
+  $('low').textContent=valid.length?Math.min(...valid).toFixed(0)+' m':'N/A';
+  $('points').textContent=route.length.toLocaleString();
+  const sm=smoothed(+$('smooth').value),gl=gainLoss(sm);
+  $('sgain').textContent=Math.round(gl[0]).toLocaleString()+' m';
+  $('sloss').textContent=Math.round(gl[1]).toLocaleString()+' m';
+  $('avggrade').textContent=total>0?((gl[0]-gl[1])/(total*1000)*100).toFixed(1)+'%':'—';
+  renderSegments();
+}
+function renderSegments(){
+  if(!route.length)return;const size=+$('segSize').value,el=$('segments');el.innerHTML='';
+  for(let s=0;s<total;s+=size){
+    const e=Math.min(total,s+size),a=route.findIndex(p=>p.km>=s);let b=route.findIndex(p=>p.km>=e);if(b<0)b=route.length-1;
+    const vals=smoothed(+$('smooth').value).slice(a,b+1),gl=gainLoss(vals),bt=document.createElement('button');
+    bt.textContent=s.toFixed(0)+'–'+e.toFixed(1)+' km · +'+Math.round(gl[0])+'/−'+Math.round(gl[1])+' m';bt.onclick=()=>select(a);el.append(bt);
+  }
+}
+function renderTerrainAnalysis(){
+  const summary=$('terrainSummary'),list=$('terrainSegments');summary.innerHTML='';list.innerHTML='';
+  if(!route.length){summary.textContent='Upload GPX untuk melihat klasifikasi medan.';return}
+  if(!routeTerrain?.hasElevation){summary.textContent='File GPX ini tidak memiliki data elevasi yang cukup untuk mengklasifikasikan tanjakan, datar, dan turunan.';list.textContent='';return}
+  const labels={uphill:'Tanjakan',flat:'Datar',downhill:'Turunan',unknown:'Tanpa data'};
+  const entries=['uphill','flat','downhill'];
+  entries.forEach(type=>{
+    const km=routeTerrain.stats[type]||0,pct=total?km/total*100:0;
+    const card=document.createElement('div');card.className='terrain-stat '+type;
+    const name=document.createElement('small');name.textContent=labels[type];
+    const value=document.createElement('b');value.textContent=km.toFixed(2)+' km';
+    const percent=document.createElement('span');percent.textContent=pct.toFixed(0)+'% dari rute';
+    card.append(name,value,percent);summary.append(card);
+  });
+  const title=document.createElement('div');title.className='terrain-list-title';title.textContent='Urutan segmen medan · '+routeTerrain.runs.length+' segmen';list.append(title);
+  routeTerrain.runs.slice(0,100).forEach((run,index)=>{
+    if(run.type==='unknown')return;
+    const btn=document.createElement('button');btn.type='button';btn.className='terrain-run '+run.type;
+    const left=document.createElement('span');left.className='terrain-run-main';
+    const name=document.createElement('b');name.textContent=labels[run.type]+' · '+run.startKm.toFixed(2)+'–'+run.endKm.toFixed(2)+' km';
+    const detail=document.createElement('small');detail.textContent=run.distanceKm.toFixed(2)+' km · '+(run.avgGrade==null?'grade N/A':(run.avgGrade>0?'+':'')+run.avgGrade.toFixed(1)+'%')+' · '+(run.elevationChange==null?'Δ N/A':'Δ '+(run.elevationChange>0?'+':'')+Math.round(run.elevationChange)+' m');
+    left.append(name,detail);const chip=document.createElement('span');chip.className='terrain-chip';chip.textContent='Lihat';
+    btn.append(left,chip);btn.onclick=()=>select(run.startIndex);list.append(btn);
+  });
+  if(routeTerrain.runs.length>100){const note=document.createElement('small');note.className='tiny';note.textContent='Menampilkan 100 segmen pertama dari '+routeTerrain.runs.length+'.';list.append(note)}
+}
 async function importMap(kind,file){if(!file)return;try{let blob=file;await dbPut(kind,{blob,name:file.name,size:file.size});let f=new File([blob],file.name,{type:'application/octet-stream'});let source=new pmtiles.FileSource(f);let archive=new pmtiles.PMTiles(source);await archive.getHeader();let obj={source,archive,name:file.name};if(kind==='basemap'){baseArchive=obj;addVectorBase(obj);$('baseName').textContent='Basemap: '+file.name;$('baseSize').textContent=(file.size/1048576).toFixed(1)+' MB';$('exportBase').disabled=false}else{demArchive=obj;addTerrain(obj);$('demName').textContent='Terrain DEM: '+file.name;$('demSize').textContent=(file.size/1048576).toFixed(1)+' MB';$('exportDem').disabled=false} if(!map||!map.isStyleLoaded())$('mapStatus').textContent=file.name+' berhasil disimpan. Menyiapkan tampilan peta…';}catch(e){$('mapStatus').textContent='Gagal memuat map pack: '+e.message;alert('Map pack gagal dibaca: '+e.message)}}
 async function restoreMap(kind){let o=await dbGet(kind);if(!o)return;let f=new File([o.blob],o.name,{type:'application/octet-stream'}),source=new pmtiles.FileSource(f),archive=new pmtiles.PMTiles(source);await archive.getHeader();let obj={source,archive,name:o.name};if(kind==='basemap'){baseArchive=obj;$('baseName').textContent='Basemap: '+o.name;$('baseSize').textContent=(o.size/1048576).toFixed(1)+' MB';$('exportBase').disabled=false}else{demArchive=obj;$('demName').textContent='Terrain DEM: '+o.name;$('demSize').textContent=(o.size/1048576).toFixed(1)+' MB';$('exportDem').disabled=false}if(map&&map.isStyleLoaded()){if(kind==='basemap')addVectorBase(obj);else addTerrain(obj)}}
 function exportMap(kind){dbGet(kind).then(o=>{if(!o)return;let a=document.createElement('a'),u=URL.createObjectURL(o.blob);a.href=u;a.download=o.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)})}
-$('gpxFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{route=parseGPX(await f.text());total=route.at(-1).km;$('routeName').textContent=f.name;$('slider').disabled=false;$('slider').max=route.length-1;['prev','next','reset'].forEach(id=>$(id).disabled=false);status(`${route.length.toLocaleString()} titik GPS berhasil dibaca.`);updateStats();if(map&&map.isStyleLoaded())addRouteLayer();select(0)}catch(err){status('Gagal membaca GPX: '+err.message)}};
-$('baseFile').onchange=e=>importMap('basemap',e.target.files[0]);$('demFile').onchange=e=>importMap('dem',e.target.files[0]);$('smooth').onchange=updateStats;$('segSize').onchange=renderSegments;$('slider').oninput=e=>select(+e.target.value);$('prev').onclick=()=>select(route.findIndex(p=>p.km>=Math.max(0,route[selected].km-1)));$('next').onclick=()=>{let i=route.findIndex(p=>p.km>=route[selected].km+1);select(i<0?route.length-1:i)};$('reset').onclick=()=>select(0);$('fitRoute').onclick=()=>{if(route.length&&map){let c=route.map(p=>[p.lon,p.lat]),b=c.reduce((z,q)=>z.extend(q),new maplibregl.LngLatBounds(c[0],c[0]));map.fitBounds(b,{padding:35})}};$('removeBase').onclick=async()=>{await dbDel('basemap');baseArchive=null;$('baseName').textContent='Basemap: belum ada';$('baseSize').textContent='—';$('exportBase').disabled=true;location.reload()};$('removeDem').onclick=async()=>{await dbDel('dem');demArchive=null;$('demName').textContent='Terrain DEM: belum ada';$('demSize').textContent='—';$('exportDem').disabled=true;location.reload()};$('exportBase').onclick=()=>exportMap('basemap');$('exportDem').onclick=()=>exportMap('dem');
+$('gpxFile').onchange=async e=>{
+  const files=[...e.target.files];if(!files.length)return;
+  let added=0,errors=[];
+  for(const file of files){
+    try{
+      const points=parseGPX(await file.text()),id='r'+(++routeSerial),distance=points[points.length-1].km;
+      const item={id,name:file.name,points,distance,color:ROUTE_COLORS[(routeSerial-1)%ROUTE_COLORS.length],visible:true,terrain:null};
+      item.terrain=buildTerrain(points);routes.push(item);added++;
+      if(!activeRouteId)activeRouteId=id;
+    }catch(err){errors.push(file.name+': '+err.message)}
+  }
+  renderRouteList();drawAllRoutes();
+  if(added&&activeRouteId)setActiveRoute(activeRouteId);
+  status(added+' file GPX berhasil ditambahkan'+(errors.length?'. Gagal: '+errors.join(' | '):'.'));
+  e.target.value='';
+};
+$('baseFile').onchange=e=>importMap('basemap',e.target.files[0]);
+$('demFile').onchange=e=>importMap('dem',e.target.files[0]);
+$('smooth').onchange=updateStats;
+$('segSize').onchange=renderSegments;
+$('terrainThreshold').onchange=refreshTerrainAnalysis;
+$('terrainWindow').onchange=refreshTerrainAnalysis;
+$('fontScale').onchange=e=>updateFontScale(e.target.value);
+$('slider').oninput=e=>select(+e.target.value);
+$('prev').onclick=()=>{if(route.length)select(route.findIndex(p=>p.km>=Math.max(0,route[selected].km-1)))};
+$('next').onclick=()=>{if(route.length){let i=route.findIndex(p=>p.km>=route[selected].km+1);select(i<0?route.length-1:i)}};
+$('reset').onclick=()=>select(0);
+$('fitRoute').onclick=fitVisibleRoutes;
+$('removeBase').onclick=async()=>{await dbDel('basemap');baseArchive=null;$('baseName').textContent='Basemap: belum ada';$('baseSize').textContent='—';$('exportBase').disabled=true;location.reload()};
+$('removeDem').onclick=async()=>{await dbDel('dem');demArchive=null;$('demName').textContent='Terrain DEM: belum ada';$('demSize').textContent='—';$('exportDem').disabled=true;location.reload()};
+$('exportBase').onclick=()=>exportMap('basemap');$('exportDem').onclick=()=>exportMap('dem');
+loadFontScale();
 window.addEventListener('resize',drawProfile);
 (async()=>{try{await restoreMap('basemap')}catch(e){console.error('Basemap restore failed',e);$('mapStatus').textContent='Basemap gagal dipulihkan: '+e.message}try{await restoreMap('dem')}catch(e){console.error('DEM restore failed',e);$('mapStatus').textContent='DEM gagal dipulihkan: '+e.message}initMap();if(navigator.storage?.persist){let p=await navigator.storage.persist();$('storageState').textContent=p?'Persistent storage granted':'Browser-managed storage'} })();
