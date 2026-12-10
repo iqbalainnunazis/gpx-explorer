@@ -45,3 +45,7 @@ body{margin:0;background:var(--bg);color:var(--text);font:calc(15px * var(--font
  .terrain-stat b{font-size:calc(15px * var(--font-scale,1))}
  .route-item{gap:7px}
 }
+
+.legend .uphill{background:#f16e4b}
+.legend .flat{background:#42c98a}
+.legend .downhill{background:#4da7f0}
