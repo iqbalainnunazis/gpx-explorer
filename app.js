@@ -86,7 +86,7 @@ function buildTerrain(points){
   let initial=makeRuns(edgeTypes);
   for(let i=0;i<initial.length;i++){
     const r=initial[i];
-    if(initial.length>1&&r.distanceKm<.12){
+    if(initial.length>1&&r.distanceKm<.06){
       const replacement=i>0?initial[i-1].type:initial[i+1].type;
       for(let k=r.startIndex;k<r.endIndex;k++)edgeTypes[k]=replacement;
     }
