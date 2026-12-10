@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="id"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#142019"><meta name="description" content="Universal GPX viewer with offline topographic maps">
+<meta name="theme-color" content="#142019"><meta name="description" content="Universal GPX viewer with regional offline topographic maps and terrain analysis">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.css">
 <link rel="stylesheet" href="./app.css">
-<title>GPX Explorer · West Java Offline</title>
+<title>GPX Explorer · Offline Maps</title>
 </head><body>
-<header class="top"><div><div class="eyebrow">TRAIL & OUTDOOR NAVIGATION</div><h1>GPX Explorer <span>West Java</span></h1><p>Multi-GPX viewer · Offline topographic map · Terrain analysis</p></div><div class="header-actions"><label class="font-control">Font <select id="fontScale"><option value="0.9">Kecil</option><option value="1" selected>Sedang</option><option value="1.15">Besar</option><option value="1.3">Ekstra besar</option></select></label><div id="net" class="pill">Checking offline status…</div></div></header>
+<header class="top"><div><div class="eyebrow">TRAIL & OUTDOOR NAVIGATION</div><h1>GPX Explorer</h1><p>Multi-GPX viewer · Offline regional maps · Terrain analysis</p></div><div class="header-actions"><label class="font-control">Font <select id="fontScale"><option value="0.9">Kecil</option><option value="1" selected>Sedang</option><option value="1.15">Besar</option><option value="1.3">Ekstra besar</option></select></label><div id="net" class="pill">Checking offline status…</div></div></header>
 <main>
 <section class="panel import-panel">
  <div class="section-head"><div><h2>1 · Route library</h2><p>Upload beberapa GPX sekaligus. Centang rute yang ingin terlihat di peta, lalu pilih rute untuk grafik dan statistik.</p></div><label class="btn primary" for="gpxFile">＋ Upload GPX</label><input id="gpxFile" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple hidden></div>
@@ -18,7 +18,7 @@
 </section>
 <div class="map-profile-layout">
 <section class="panel map-panel">
- <div class="section-head"><div><h2>2 · Topographic map</h2><p id="mapStatus">Import map pack untuk melihat peta geografis offline.</p></div><div class="map-head-actions"><button id="fitRoute" class="btn">Fit all</button><button id="centerCursor" class="btn">Center slider</button></div></div>
+ <div class="section-head"><div><h2>2 · Topographic map</h2><p id="mapStatus">Import map pack untuk melihat peta geografis offline di area cakupannya.</p></div><div class="map-head-actions"><button id="fitRoute" class="btn">Fit all</button><button id="centerCursor" class="btn">Center slider</button></div></div>
  <div id="map"></div>
  <div class="map-controls">
   <label class="btn" for="baseFile">Import basemap .pmtiles</label><input id="baseFile" type="file" accept=".pmtiles" hidden>
@@ -26,10 +26,10 @@
   <button id="removeBase" class="btn ghost">Remove basemap</button><button id="removeDem" class="btn ghost">Remove DEM</button>
  </div>
  <div class="legend"><span><i class="uphill"></i> Tanjakan</span><span><i class="flat"></i> Datar</span><span><i class="downhill"></i> Turunan</span><span><i class="orange"></i> Posisi slider</span><span><i class="shade"></i> Hillshade</span></div>
- <p class="tiny">Peta offline membutuhkan file PMTiles yang diimpor. Basemap: jalan, jalur, hutan, sungai, tempat. Terrain DEM opsional untuk hillshade. Atribusi OpenStreetMap ditampilkan di peta.</p>
+ <p class="tiny">Rute GPX bisa berasal dari seluruh dunia. Peta offline hanya tampil di area cakupan file PMTiles yang diimpor; untuk wilayah lain, impor map pack wilayah tersebut. Basemap berisi jalan, jalur, hutan, sungai, dan tempat. Terrain DEM opsional untuk hillshade.</p>
 </section>
 <section class="panel profile-panel">
- <div class="section-head"><div><h2>3 · Elevation profile</h2><p>Geser posisi untuk menyinkronkan marker di peta.</p></div><span class="pill" id="cursorKm">0.00 km</span></div>
+ <div class="section-head"><div><h2>3 · Elevation profile</h2><p>Geser slider untuk memindahkan marker dan mengikuti rute di peta.</p></div><span class="pill" id="cursorKm">0.00 km</span></div>
  <canvas id="profile" height="190"></canvas>
  <div class="readouts"><div><small>KM</small><b id="rkm">—</b></div><div><small>ELEVATION</small><b id="rele">—</b></div><div><small>GRADE</small><b id="rgrade">—</b></div><div><small>COORDINATES</small><b id="rcoord">—</b></div></div>
  <input id="slider" type="range" min="0" max="1" value="0" disabled>
