@@ -375,7 +375,7 @@ $('segSize').onchange=renderSegments;
 $('terrainThreshold').onchange=refreshTerrainAnalysis;
 $('terrainWindow').onchange=refreshTerrainAnalysis;
 $('fontScale').onchange=e=>updateFontScale(e.target.value);
-$('slider').oninput=e=>select(+e.target.value);
+$('slider').oninput=e=>select(+e.target.value,true);
 $('prev').onclick=()=>{if(route.length)select(route.findIndex(p=>p.km>=Math.max(0,route[selected].km-1)))};
 $('next').onclick=()=>{if(route.length){let i=route.findIndex(p=>p.km>=route[selected].km+1);select(i<0?route.length-1:i)}};
 $('reset').onclick=()=>select(0);
