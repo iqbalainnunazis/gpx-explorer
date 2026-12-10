@@ -7,11 +7,11 @@
 <link rel="stylesheet" href="./app.css">
 <title>GPX Explorer · West Java Offline</title>
 </head><body>
-<header class="top"><div><div class="eyebrow">TRAIL & OUTDOOR NAVIGATION</div><h1>GPX Explorer <span>West Java</span></h1><p>Universal GPX viewer · Offline topographic map</p></div><div id="net" class="pill">Checking offline status…</div></header>
+<header class="top"><div><div class="eyebrow">TRAIL & OUTDOOR NAVIGATION</div><h1>GPX Explorer <span>West Java</span></h1><p>Multi-GPX viewer · Offline topographic map · Terrain analysis</p></div><div class="header-actions"><label class="font-control">Font <select id="fontScale"><option value="0.9">Kecil</option><option value="1" selected>Sedang</option><option value="1.15">Besar</option><option value="1.3">Ekstra besar</option></select></label><div id="net" class="pill">Checking offline status…</div></div></header>
 <main>
 <section class="panel import-panel">
- <div class="section-head"><div><h2>1 · Route GPX</h2><p>Import satu file GPX untuk dianalisis.</p></div><label class="btn primary" for="gpxFile">＋ Upload GPX</label><input id="gpxFile" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></div>
- <div id="routeName" class="file-name">Belum ada rute dipilih</div><div id="routeStatus" class="status">GPX diproses lokal di perangkat.</div>
+ <div class="section-head"><div><h2>1 · Route library</h2><p>Upload beberapa GPX sekaligus. Centang rute yang ingin terlihat di peta, lalu pilih rute untuk grafik dan statistik.</p></div><label class="btn primary" for="gpxFile">＋ Upload GPX</label><input id="gpxFile" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple hidden></div>
+ <div id="routeName" class="file-name">Belum ada rute dipilih</div><div id="routeStatus" class="status">GPX diproses lokal di perangkat.</div><div id="routeList" class="route-list"><div class="route-empty">Belum ada GPX. Lo bisa pilih beberapa file sekaligus.</div></div>
 </section>
 <section class="metrics">
  <article><small>DISTANCE</small><b id="distance">—</b></article><article><small>GAIN · RAW</small><b id="gain">—</b></article><article><small>HIGHEST</small><b id="high">—</b></article><article><small>LOWEST</small><b id="low">—</b></article>
@@ -34,14 +34,24 @@
  <input id="slider" type="range" min="0" max="1" value="0" disabled>
  <div class="actions"><button id="prev" class="btn" disabled>− 1 km</button><button id="reset" class="btn" disabled>Reset</button><button id="next" class="btn" disabled>+ 1 km</button></div>
 </section>
+
+<section class="panel terrain-panel">
+ <div class="section-head"><div><h2>4 · Terrain analysis</h2><p>Warna jalur dan profil menunjukkan tanjakan, datar, serta turunan berdasarkan elevasi GPX.</p></div></div>
+ <div class="settings"><label>Ambang grade <select id="terrainThreshold"><option value="2">±2%</option><option value="3" selected>±3%</option><option value="5">±5%</option><option value="8">±8%</option></select></label><label>Jendela analisis <select id="terrainWindow"><option value="50">50 m</option><option value="100" selected>100 m</option><option value="200">200 m</option><option value="300">300 m</option></select></label></div>
+ <div class="terrain-legend"><span><i class="uphill"></i> Tanjakan</span><span><i class="flat"></i> Datar</span><span><i class="downhill"></i> Turunan</span></div>
+ <div id="terrainSummary" class="terrain-summary">Upload GPX untuk melihat klasifikasi medan.</div>
+ <div id="terrainSegments" class="terrain-segments"></div>
+ <p class="tiny">Klasifikasi dihitung dari perubahan elevasi pada jendela jarak yang dipilih. Ini estimasi analisis rute, bukan penilaian resmi COROS. Akurasi bergantung pada kualitas data elevasi GPX.</p>
+</section>
+
 <section class="panel">
- <div class="section-head"><div><h2>4 · Climb analysis</h2><p>Bandingkan gain mentah dan gain yang sudah dihaluskan.</p></div></div>
+ <div class="section-head"><div><h2>5 · Climb analysis</h2><p>Bandingkan gain mentah dan gain yang sudah dihaluskan.</p></div></div>
  <div class="settings"><label>Smoothing <select id="smooth"><option value="0">Raw</option><option value="3">3 m</option><option value="5" selected>5 m</option><option value="10">10 m</option><option value="15">15 m</option></select></label><label>Segmen <select id="segSize"><option value="1">1 km</option><option value="5" selected>5 km</option><option value="10">10 km</option></select></label></div>
  <div class="readouts four"><div><small>GAIN SMOOTHED</small><b id="sgain">—</b></div><div><small>LOSS SMOOTHED</small><b id="sloss">—</b></div><div><small>AVG GRADE*</small><b id="avggrade">—</b></div><div><small>TRACK POINTS</small><b id="points">—</b></div></div>
  <div id="segments" class="segments"></div><p class="tiny">*Moving-average smoothing sederhana, bukan koreksi altimeter resmi COROS/Garmin/Strava.</p>
 </section>
 <section class="panel">
- <div class="section-head"><div><h2>5 · Offline storage</h2><p>Map pack disimpan di browser pada perangkat ini.</p></div><span id="storageState" class="pill">Local storage</span></div>
+ <div class="section-head"><div><h2>6 · Offline storage</h2><p>Map pack disimpan di browser pada perangkat ini.</p></div><span id="storageState" class="pill">Local storage</span></div>
  <div class="storage-row"><div><b id="baseName">Basemap: belum ada</b><small id="baseSize">—</small></div><button id="exportBase" class="btn ghost" disabled>Export</button></div>
  <div class="storage-row"><div><b id="demName">Terrain DEM: belum ada</b><small id="demSize">—</small></div><button id="exportDem" class="btn ghost" disabled>Export</button></div>
  <p class="tiny">Map pack disimpan di IndexedDB. Kapasitas bergantung pada browser dan ruang kosong perangkat. Jangan hapus data situs/browser jika ingin mempertahankan map pack. Ekspor cadangan tersedia.</p>
