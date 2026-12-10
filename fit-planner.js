@@ -4,7 +4,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const PROFILE_KEY='gpx-fit-performance-v1';
-const FIT_MODULE_URL='https://esm.sh/fit-file-parser@6.2.12?bundle';
+const FIT_MODULE_URL='https://esm.sh/fit-file-parser@6.2.12?bundle&standalone';
 let fitHistory=loadHistory();
 let parserPromise=null;
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
