@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#142019"><meta name="description" content="Universal GPX viewer with offline topographic maps">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="./app.css">
+<title>GPX Explorer · West Java Offline</title>
+</head><body>
+<header class="top"><div><div class="eyebrow">TRAIL & OUTDOOR NAVIGATION</div><h1>GPX Explorer <span>West Java</span></h1><p>Universal GPX viewer · Offline topographic map</p></div><div id="net" class="pill">Checking offline status…</div></header>
+<main>
+<section class="panel import-panel">
+ <div class="section-head"><div><h2>1 · Route GPX</h2><p>Import satu file GPX untuk dianalisis.</p></div><label class="btn primary" for="gpxFile">＋ Upload GPX</label><input id="gpxFile" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></div>
+ <div id="routeName" class="file-name">Belum ada rute dipilih</div><div id="routeStatus" class="status">GPX diproses lokal di perangkat.</div>
+</section>
+<section class="metrics">
+ <article><small>DISTANCE</small><b id="distance">—</b></article><article><small>GAIN · RAW</small><b id="gain">—</b></article><article><small>HIGHEST</small><b id="high">—</b></article><article><small>LOWEST</small><b id="low">—</b></article>
+</section>
+<section class="panel map-panel">
+ <div class="section-head"><div><h2>2 · Topographic map</h2><p id="mapStatus">Import map pack untuk melihat peta geografis offline.</p></div><button id="fitRoute" class="btn">Fit route</button></div>
+ <div id="map"></div>
+ <div class="map-controls">
+  <label class="btn" for="baseFile">Import basemap .pmtiles</label><input id="baseFile" type="file" accept=".pmtiles" hidden>
+  <label class="btn" for="demFile">Import terrain DEM .pmtiles</label><input id="demFile" type="file" accept=".pmtiles" hidden>
+  <button id="removeBase" class="btn ghost">Remove basemap</button><button id="removeDem" class="btn ghost">Remove DEM</button>
+ </div>
+ <div class="legend"><span><i class="green"></i> Track GPX</span><span><i class="orange"></i> Posisi slider</span><span><i class="blue"></i> Air</span><span><i class="shade"></i> Hillshade (jika DEM dimuat)</span></div>
+ <p class="tiny">Peta offline membutuhkan file PMTiles yang diimpor. Basemap: jalan, jalur, hutan, sungai, tempat. Terrain DEM opsional untuk hillshade. Atribusi OpenStreetMap ditampilkan di peta.</p>
+</section>
+<section class="panel">
+ <div class="section-head"><div><h2>3 · Elevation profile</h2><p>Geser posisi untuk menyinkronkan marker di peta.</p></div><span class="pill" id="cursorKm">0.00 km</span></div>
+ <canvas id="profile" height="190"></canvas>
+ <div class="readouts"><div><small>KM</small><b id="rkm">—</b></div><div><small>ELEVATION</small><b id="rele">—</b></div><div><small>GRADE</small><b id="rgrade">—</b></div><div><small>COORDINATES</small><b id="rcoord">—</b></div></div>
+ <input id="slider" type="range" min="0" max="1" value="0" disabled>
+ <div class="actions"><button id="prev" class="btn" disabled>− 1 km</button><button id="reset" class="btn" disabled>Reset</button><button id="next" class="btn" disabled>+ 1 km</button></div>
+</section>
+<section class="panel">
+ <div class="section-head"><div><h2>4 · Climb analysis</h2><p>Bandingkan gain mentah dan gain yang sudah dihaluskan.</p></div></div>
+ <div class="settings"><label>Smoothing <select id="smooth"><option value="0">Raw</option><option value="3">3 m</option><option value="5" selected>5 m</option><option value="10">10 m</option><option value="15">15 m</option></select></label><label>Segmen <select id="segSize"><option value="1">1 km</option><option value="5" selected>5 km</option><option value="10">10 km</option></select></label></div>
+ <div class="readouts four"><div><small>GAIN SMOOTHED</small><b id="sgain">—</b></div><div><small>LOSS SMOOTHED</small><b id="sloss">—</b></div><div><small>AVG GRADE*</small><b id="avggrade">—</b></div><div><small>TRACK POINTS</small><b id="points">—</b></div></div>
+ <div id="segments" class="segments"></div><p class="tiny">*Moving-average smoothing sederhana, bukan koreksi altimeter resmi COROS/Garmin/Strava.</p>
+</section>
+<section class="panel">
+ <div class="section-head"><div><h2>5 · Offline storage</h2><p>Map pack disimpan di browser pada perangkat ini.</p></div><span id="storageState" class="pill">Local storage</span></div>
+ <div class="storage-row"><div><b id="baseName">Basemap: belum ada</b><small id="baseSize">—</small></div><button id="exportBase" class="btn ghost" disabled>Export</button></div>
+ <div class="storage-row"><div><b id="demName">Terrain DEM: belum ada</b><small id="demSize">—</small></div><button id="exportDem" class="btn ghost" disabled>Export</button></div>
+ <p class="tiny">Map pack disimpan di IndexedDB. Kapasitas bergantung pada browser dan ruang kosong perangkat. Jangan hapus data situs/browser jika ingin mempertahankan map pack. Ekspor cadangan tersedia.</p>
+</section>
+<footer>GPX Explorer · Offline-first PWA · © OpenStreetMap contributors (ODbL)</footer>
+</main>
+<script src="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"></script>
+<script src="./app.js"></script>
+</body></html>
