@@ -41,7 +41,24 @@ function addVectorBase(item){if(!map||!map.isStyleLoaded())return false;try{
   $('mapStatus').textContent='Basemap offline aktif · © OpenStreetMap contributors';
   return true;
 }catch(e){$('mapStatus').textContent='Gagal menampilkan basemap: '+e.message;console.error(e);return false}}
-function addTerrain(archive){if(!map||!map.isStyleLoaded())return;try{protocol.add(archive.archive);if(!map.getSource('dem'))map.addSource('dem',{type:'raster-dem',url:'pmtiles://'+archive.source.getKey(),encoding:'terrarium',tileSize:512});if(!map.getLayer('hillshade'))map.addLayer({id:'hillshade',type:'hillshade',source:'dem',paint:{'hillshade-exaggeration':.55,'hillshade-shadow-color':'#52634e','hillshade-highlight-color':'#fff7df','hillshade-illumination-direction':315}},map.getLayer('base-water')?'base-water':undefined);$('mapStatus').textContent='Basemap + terrain hillshade aktif';}catch(e){$('mapStatus').textContent='DEM tidak dapat dibaca: '+e.message;console.error(e)}}
+function addTerrain(archive){
+  if(!map)return;
+  // Adding the basemap starts vector tile requests and can temporarily make
+  // isStyleLoaded() false. Wait until MapLibre is idle before adding DEM.
+  if(!map.isStyleLoaded()){
+    map.once('idle',()=>addTerrain(archive));
+    return;
+  }
+  try{
+    protocol.add(archive.archive);
+    if(!map.getSource('dem'))map.addSource('dem',{type:'raster-dem',url:'pmtiles://'+archive.source.getKey(),encoding:'terrarium',tileSize:512});
+    if(!map.getLayer('hillshade'))map.addLayer({id:'hillshade',type:'hillshade',source:'dem',paint:{'hillshade-exaggeration':.65,'hillshade-shadow-color':'#52634e','hillshade-highlight-color':'#fff7df','hillshade-illumination-direction':315}},map.getLayer('base-water')?'base-water':undefined);
+    if(map.getLayer('track-casing'))map.moveLayer('track-casing');
+    if(map.getLayer('track-line'))map.moveLayer('track-line');
+    if(map.getLayer('cursor-dot'))map.moveLayer('cursor-dot');
+    $('mapStatus').textContent='Basemap + terrain hillshade aktif · © OpenStreetMap contributors';
+  }catch(e){$('mapStatus').textContent='DEM tidak dapat dibaca: '+e.message;console.error('Terrain restore/render error:',e)}
+}
 function addRouteLayer(){if(!map||!map.isStyleLoaded()||!route.length)return;let fc={type:'Feature',geometry:{type:'LineString',coordinates:route.map(p=>[p.lon,p.lat])},properties:{}};if(map.getSource('track'))map.getSource('track').setData(fc);else{map.addSource('track',{type:'geojson',data:fc});map.addLayer({id:'track-line',type:'line',source:'track',paint:{'line-color':'#168a58','line-width':4,'line-opacity':.95}});map.addLayer({id:'track-casing',type:'line',source:'track',paint:{'line-color':'#fff','line-width':6,'line-opacity':.7},layout:{'line-cap':'round','line-join':'round'}});map.moveLayer('track-casing');map.moveLayer('track-line')}
 let coords=route.map(p=>[p.lon,p.lat]),bounds=coords.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(coords[0],coords[0]));map.fitBounds(bounds,{padding:35,duration:0});}
 function select(i,pan=true){selected=Math.max(0,Math.min(route.length-1,i));let p=route[selected];$('slider').value=selected;$('rkm').textContent=p.km.toFixed(2)+' km';$('cursorKm').textContent=p.km.toFixed(2)+' km';$('rele').textContent=p.ele==null?'N/A':Math.round(p.ele)+' mdpl';let a=route[Math.max(0,selected-2)],b=route[Math.min(route.length-1,selected+2)],g=p.ele==null||a.ele==null||b.ele==null?null:(b.ele-a.ele)/Math.max(.001,(b.km-a.km)*1000)*100;$('rgrade').textContent=g==null?'N/A':(g>0?'+':'')+g.toFixed(1)+'%';$('rcoord').textContent=p.lat.toFixed(5)+', '+p.lon.toFixed(5);if(map){if(map.getSource('cursor'))map.getSource('cursor').setData({type:'Feature',geometry:{type:'Point',coordinates:[p.lon,p.lat]}});else if(map.isStyleLoaded()){map.addSource('cursor',{type:'geojson',data:{type:'Feature',geometry:{type:'Point',coordinates:[p.lon,p.lat]}}});map.addLayer({id:'cursor-dot',type:'circle',source:'cursor',paint:{'circle-radius':8,'circle-color':'#f4ad51','circle-stroke-color':'#fff','circle-stroke-width':3}})}if(pan)map.easeTo({center:[p.lon,p.lat],duration:0})}drawProfile()}
