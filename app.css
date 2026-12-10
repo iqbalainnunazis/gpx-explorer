@@ -92,3 +92,34 @@ body{margin:0;background:var(--bg);color:var(--text);font:calc(15px * var(--font
  .waypoint-form{grid-template-columns:1fr 1fr}
  .waypoint-form label:nth-child(2){grid-column:span 2}
 }
+
+
+/* Personal FIT performance analysis */
+.fit-panel{margin-top:12px}
+.fit-upload-row{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.fit-status{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#141e18;color:var(--muted);font-size:calc(12px * var(--font-scale,1));line-height:1.5}
+.fit-dashboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.fit-stat{background:#141e18;border:1px solid var(--line);border-radius:11px;padding:11px;min-width:0}
+.fit-stat small{display:block;color:var(--muted);font-size:calc(10px * var(--font-scale,1));letter-spacing:.04em}
+.fit-stat b{display:block;font-size:calc(20px * var(--font-scale,1));margin-top:5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fit-stat span{display:block;color:var(--muted);font-size:calc(10px * var(--font-scale,1));margin-top:3px}
+.fit-subhead{font-size:calc(13px * var(--font-scale,1));font-weight:750;margin:16px 0 8px}
+.fit-band-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+.fit-band{padding:9px;background:#141e18;border:1px solid var(--line);border-radius:9px;min-width:0}
+.fit-band small{display:block;color:var(--muted);font-size:calc(10px * var(--font-scale,1))}
+.fit-band b{display:block;font-size:calc(14px * var(--font-scale,1));margin-top:4px}
+.fit-band span{display:block;color:var(--muted);font-size:calc(10px * var(--font-scale,1));margin-top:3px}
+.fit-activities{display:grid;gap:7px}
+.fit-activity{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;background:#141e18;border:1px solid var(--line);border-radius:10px}
+.fit-activity-main{min-width:0}
+.fit-activity-main b{display:block;overflow-wrap:anywhere;font-size:calc(12px * var(--font-scale,1))}
+.fit-activity-main small{display:block;color:var(--muted);font-size:calc(10px * var(--font-scale,1));margin-top:4px;line-height:1.45}
+.fit-activity-values{color:var(--muted);font-size:calc(10px * var(--font-scale,1));margin-top:5px}
+.fit-activity-remove{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;padding:6px 8px;cursor:pointer}
+.fit-empty{padding:12px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:calc(12px * var(--font-scale,1))}
+@media(max-width:760px){
+ .fit-dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fit-band-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fit-upload-row{gap:7px}
+ .fit-upload-row .btn{padding:8px 10px}
+}
