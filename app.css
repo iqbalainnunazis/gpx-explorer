@@ -75,7 +75,9 @@ body{margin:0;background:var(--bg);color:var(--text);font:calc(15px * var(--font
  .map-panel .section-head h2{font-size:calc(13px * var(--font-scale,1))}
  .map-panel .section-head p{font-size:calc(10px * var(--font-scale,1));max-width:58vw}
  .map-panel #map{height:205px;margin-top:7px}
- .map-panel .map-controls,.map-panel .legend,.map-panel>.tiny{display:none}
+ .map-panel .legend,.map-panel>.tiny{display:none}
+ .map-panel .map-controls{display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+ .map-panel .map-controls .btn{flex:0 0 auto;white-space:nowrap;padding:6px 8px}
  .map-head-actions .btn{padding:6px 8px;font-size:calc(10px * var(--font-scale,1))}
  .map-profile-layout>.profile-panel{margin-top:0}
  .profile-panel #profile{height:205px}
