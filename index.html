@@ -73,29 +73,43 @@
  <p class="tiny">Klasifikasi dihitung dari perubahan elevasi pada jendela jarak yang dipilih. Ini estimasi analisis rute, bukan penilaian resmi COROS. Akurasi bergantung pada kualitas data elevasi GPX.</p>
 </section>
 
-<section class="panel fit-panel" id="fitPerformance">
- <div class="section-head"><div><h2>Personal performance · FIT</h2><p>Upload file latihan .FIT untuk membangun profil performa trail pribadi.</p></div><span class="pill">Local analysis</span></div>
- <div class="fit-upload-row">
-  <label class="btn primary" for="fitFiles">＋ Upload FIT files</label>
-  <input id="fitFiles" type="file" accept=".fit,application/octet-stream" multiple hidden>
-  <button id="clearFitProfile" class="btn ghost" type="button">Reset profile</button>
-  <span id="fitFileCount" class="tiny">Belum ada aktivitas dianalisis.</span>
+<section class="panel performance-panel" id="performanceProfile">
+ <div class="section-head"><div><h2>6 · Personal performance</h2><p>Impor profil performa bulanan hasil analisis latihan. File TCX dan screenshot dianalisis di ChatGPT; GPX Explorer hanya menyimpan ringkasannya.</p></div><span class="pill" id="performanceBadge">Belum ada profil</span></div>
+ <div class="performance-actions">
+  <label class="btn primary" for="performanceFile">＋ Import performance JSON</label>
+  <input id="performanceFile" type="file" accept=".json,application/json" hidden>
+  <button id="exportPerformance" class="btn" type="button" disabled>Export backup</button>
+  <button id="clearPerformance" class="btn ghost" type="button" disabled>Hapus profil</button>
  </div>
- <div id="fitStatus" class="fit-status" role="status">Pilih satu atau beberapa file FIT. File diproses di browser dan tidak disimpan.</div>
- <div id="fitDashboard" class="fit-dashboard"></div>
- <div class="fit-subhead">Aktivitas yang sudah dianalisis</div>
- <div id="fitActivities" class="fit-activities">Belum ada data latihan. Upload file FIT untuk memulai.</div>
- <p class="tiny">Yang disimpan hanya ringkasan aktivitas dan statistik agregat di browser ini. File FIT asli, titik GPS mentah, dan sampel sensor tidak disimpan. Akurasi analisis tanjakan bergantung pada kualitas rekaman elevasi, jarak, dan timestamp di file.</p>
+ <div id="performanceStatus" class="performance-status" role="status">Belum ada Basic Performance Profile. Impor file JSON hasil analisis bulanan untuk mengaktifkan Race Planner.</div>
+ <div id="performanceSummary" class="performance-summary"></div>
+ <div id="performanceBands" class="performance-bands"></div>
+ <div id="performanceHistory" class="performance-history"></div>
+ <p class="tiny">Profil disimpan lokal di browser ini. Tidak ada file latihan, koordinat GPS mentah, atau screenshot yang disimpan di GPX Explorer. Impor profil baru akan menggantikan profil aktif dan mencatat ringkasan versi sebelumnya.</p>
+</section>
+
+<section class="panel race-planner-panel" id="racePlanner">
+ <div class="section-head"><div><h2>7 · Race planner</h2><p>Perkirakan waktu dan strategi rute aktif berdasarkan Basic Performance Profile.</p></div><span class="pill" id="plannerBadge">Menunggu data</span></div>
+ <div id="plannerStatus" class="performance-status">Pilih GPX dan impor Basic Performance Profile untuk menghitung strategi personal.</div>
+ <div class="planner-options">
+  <label>Tambahan waktu berhenti (menit)
+   <input id="plannerStopMin" type="number" min="0" max="1440" step="5" value="0">
+  </label>
+  <button id="refreshPlanner" class="btn" type="button">Hitung ulang</button>
+ </div>
+ <div id="plannerForecast" class="planner-forecast"></div>
+ <div id="plannerSegments" class="planner-segments"></div>
+ <p class="tiny">Prediksi adalah estimasi berbasis profil dan karakteristik GPX, bukan jaminan waktu finish. Segmen dengan data performa yang tidak tersedia akan ditandai dan tidak dipaksakan menjadi angka.</p>
 </section>
 
 <section class="panel">
- <div class="section-head"><div><h2>7 · Climb analysis</h2><p>Bandingkan gain mentah dan gain yang sudah dihaluskan.</p></div></div>
+ <div class="section-head"><div><h2>8 · Climb analysis</h2><p>Bandingkan gain mentah dan gain yang sudah dihaluskan.</p></div></div>
  <div class="settings"><label>Smoothing <select id="smooth"><option value="0">Raw</option><option value="3">3 m</option><option value="5" selected>5 m</option><option value="10">10 m</option><option value="15">15 m</option></select></label><label>Segmen <select id="segSize"><option value="1">1 km</option><option value="5" selected>5 km</option><option value="10">10 km</option></select></label></div>
  <div class="readouts four"><div><small>GAIN SMOOTHED</small><b id="sgain">—</b></div><div><small>LOSS SMOOTHED</small><b id="sloss">—</b></div><div><small>AVG GRADE*</small><b id="avggrade">—</b></div><div><small>TRACK POINTS</small><b id="points">—</b></div></div>
  <div id="segments" class="segments"></div><p class="tiny">*Moving-average smoothing sederhana, bukan koreksi altimeter resmi COROS/Garmin/Strava.</p>
 </section>
 <section class="panel">
- <div class="section-head"><div><h2>8 · Offline storage</h2><p>Map pack disimpan di browser pada perangkat ini.</p></div><span id="storageState" class="pill">Local storage</span></div>
+ <div class="section-head"><div><h2>9 · Offline storage</h2><p>Map pack disimpan di browser pada perangkat ini.</p></div><span id="storageState" class="pill">Local storage</span></div>
  <div class="storage-row"><div><b id="baseName">Basemap: belum ada</b><small id="baseSize">—</small></div><button id="exportBase" class="btn ghost" disabled>Export</button></div>
  <div class="storage-row"><div><b id="demName">Terrain DEM: belum ada</b><small id="demSize">—</small></div><button id="exportDem" class="btn ghost" disabled>Export</button></div>
  <p class="tiny">Map pack disimpan di IndexedDB. Kapasitas bergantung pada browser dan ruang kosong perangkat. Jangan hapus data situs/browser jika ingin mempertahankan map pack. Ekspor cadangan tersedia.</p>
@@ -105,5 +119,5 @@
 <script src="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"></script>
 <script src="./app.js"></script>
-<script src="./fit-planner.js"></script>
+<script src="./performance-profile.js"></script>
 </body></html>
