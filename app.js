@@ -176,6 +176,7 @@ function setActiveRoute(id){
   renderRouteList();drawAllRoutes();updateStats();renderTerrainAnalysis();renderWaypoints();select(0,false);
   if(item.visible&&map)fitVisibleRoutes();
   status('Rute aktif: '+item.name+' · '+route.length.toLocaleString()+' titik GPS.');
+  window.dispatchEvent(new Event('gpx-route-change'));
 }
 function updateFontScale(value){
   fontScale=Math.max(.85,Math.min(1.35,Number(value)||1));
@@ -386,6 +387,18 @@ $('useSliderKm').onclick=useSliderKm;
 $('removeBase').onclick=async()=>{await dbDel('basemap');baseArchive=null;$('baseName').textContent='Basemap: belum ada';$('baseSize').textContent='—';$('exportBase').disabled=true;location.reload()};
 $('removeDem').onclick=async()=>{await dbDel('dem');demArchive=null;$('demName').textContent='Terrain DEM: belum ada';$('demSize').textContent='—';$('exportDem').disabled=true;location.reload()};
 $('exportBase').onclick=()=>exportMap('basemap');$('exportDem').onclick=()=>exportMap('dem');
+
+// Read-only state bridge for the optional performance/race-planner module.
+window.GPXExplorerState=()=>({
+  hasRoute:route.length>1,
+  routeName:activeItem()?.name||'',
+  totalKm:total,
+  runs:(routeTerrain?.runs||[]).map(r=>({
+    type:r.type,startKm:r.startKm,endKm:r.endKm,distanceKm:r.distanceKm,
+    gainM:r.gain,lossM:r.loss,avgGradePct:r.avgGrade
+  }))
+});
+
 loadFontScale();
 window.addEventListener('resize',drawProfile);
 (async()=>{try{await restoreMap('basemap')}catch(e){console.error('Basemap restore failed',e);$('mapStatus').textContent='Basemap gagal dipulihkan: '+e.message}try{await restoreMap('dem')}catch(e){console.error('DEM restore failed',e);$('mapStatus').textContent='DEM gagal dipulihkan: '+e.message}initMap();if(navigator.storage?.persist){let p=await navigator.storage.persist();$('storageState').textContent=p?'Persistent storage granted':'Browser-managed storage'} })();
