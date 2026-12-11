@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GPX Explorer Basic Performance Profile",
+  "type": "object",
+  "required": [
+    "schema",
+    "schemaVersion",
+    "generatedAt",
+    "period",
+    "summary"
+  ],
+  "properties": {
+    "schema": {
+      "const": "gpx-explorer-performance-profile"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "period": {
+      "type": "object",
+      "required": [
+        "startDate",
+        "endDate"
+      ],
+      "properties": {
+        "startDate": {
+          "type": "string"
+        },
+        "endDate": {
+          "type": "string"
+        },
+        "activityCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "activityCount",
+        "distanceKm",
+        "movingHours",
+        "elevationGainM",
+        "elevationLossM"
+      ],
+      "properties": {
+        "activityCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "distanceKm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "movingHours": {
+          "type": "number",
+          "minimum": 0
+        },
+        "elevationGainM": {
+          "type": "number",
+          "minimum": 0
+        },
+        "elevationLossM": {
+          "type": "number",
+          "minimum": 0
+        },
+        "avgHeartRateBpm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "maxHeartRateBpm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "longestDistanceKm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "longestDurationHours": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "flat": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "paceSecPerKm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "avgHeartRateBpm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "sampleDistanceKm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "sampleCount": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "climbingBands": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/gradeBand"
+      }
+    },
+    "downhillBands": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/gradeBand"
+      }
+    },
+    "fatigueFactors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "afterHours",
+          "paceMultiplier"
+        ],
+        "properties": {
+          "afterHours": {
+            "type": "number",
+            "minimum": 0
+          },
+          "paceMultiplier": {
+            "type": "number",
+            "minimum": 0.8,
+            "maximum": 3
+          }
+        }
+      }
+    },
+    "prediction": {
+      "type": "object",
+      "properties": {
+        "uncertaintyPct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "confidence": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "gradeBand": {
+      "type": "object",
+      "required": [
+        "minGradePct"
+      ],
+      "properties": {
+        "minGradePct": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxGradePct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "paceSecPerKm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "vamMPerHour": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "avgHeartRateBpm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "sampleDistanceKm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "sampleCount": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
