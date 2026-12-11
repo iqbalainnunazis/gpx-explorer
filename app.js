@@ -258,7 +258,7 @@ function useSliderKm(){if(!route.length){status('Pilih rute GPX dulu.');return}$
 function refreshTerrainAnalysis(){
   routes.forEach(item=>{item.terrain=buildTerrain(item.points)});
   const active=activeItem();if(active)routeTerrain=active.terrain;
-  drawAllRoutes();drawProfile();renderTerrainAnalysis();
+  drawAllRoutes();drawProfile();renderTerrainAnalysis();window.dispatchEvent(new Event('gpx-route-change'));
 }
 function select(i,pan=false){
   if(!route.length)return;
