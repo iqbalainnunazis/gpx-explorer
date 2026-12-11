@@ -291,6 +291,7 @@ function init(){
  $('plannerStopMin').addEventListener('input',renderPlanner);
  window.addEventListener('gpx-route-change',renderPlanner);
  renderProfile();renderPlanner();
+ if(profile)setStatus('Basic Performance Profile sudah dimuat dari penyimpanan lokal.');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
