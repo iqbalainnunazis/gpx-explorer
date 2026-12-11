@@ -151,7 +151,7 @@ function matchBand(list,grade){
 function fatigueMultiplier(elapsedHours){
  const factors=(profile.fatigueFactors||[]).filter(x=>finite(x.afterHours)&&finite(x.paceMultiplier)).sort((a,b)=>a.afterHours-b.afterHours);
  if(!factors.length)return 1;
- let selected=factors[0].paceMultiplier;
+ let selected=1;
  for(const f of factors){if(elapsedHours>=f.afterHours)selected=f.paceMultiplier}
  return selected;
 }
